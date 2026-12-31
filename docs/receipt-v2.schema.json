@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LogSlice receipt v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "encoding",
+    "source_bytes",
+    "source_sha256",
+    "ranges"
+  ],
+  "properties": {
+    "schema": {
+      "const": "logslice.receipt.v2"
+    },
+    "encoding": {
+      "enum": [
+        "utf8",
+        "utf8-bom",
+        "utf16-le",
+        "utf16-be"
+      ]
+    },
+    "source_bytes": {
+      "$ref": "#/$defs/u64"
+    },
+    "source_sha256": {
+      "$ref": "#/$defs/sha"
+    },
+    "ranges": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/range"
+      }
+    }
+  },
+  "$defs": {
+    "u64": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selection",
+        "byte_start",
+        "byte_end",
+        "range_sha256"
+      ],
+      "properties": {
+        "selection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "first_line",
+            "last_line"
+          ],
+          "properties": {
+            "first_line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "last_line": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "byte_start": {
+          "$ref": "#/$defs/u64"
+        },
+        "byte_end": {
+          "$ref": "#/$defs/u64"
+        },
+        "range_sha256": {
+          "$ref": "#/$defs/sha"
+        },
+        "exact": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "raw_hex",
+            "decoded_text"
+          ],
+          "properties": {
+            "raw_hex": {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{2})+$",
+              "maxLength": 524288
+            },
+            "decoded_text": {
+              "type": "string",
+              "maxLength": 262144
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 [package]
 name = "logslice"
-version = "0.1.0"
+version = "1.0.0-rc.1"
 edition = "2024"
 description = "Bounded local log search and independently verifiable evidence slices"
 license = "MIT OR Apache-2.0"
@@ -11,6 +11,13 @@ memchr = "2.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
+regex = "1.13"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 
 [profile.release]
 strip = true

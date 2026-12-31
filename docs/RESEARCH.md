@@ -1,15 +1,16 @@
-# Why a log slice, rather than another fast grep?
+# Product research and scope
 
-Research cutoff: 31 December 2026 (Hong Kong). These are technical comparisons, not market-share or adoption estimates.
+Research cutoff: 31 December 2026 (Asia/Hong_Kong). Upstream descriptions are facts about documented features, not independent proof of speed, adoption or the absence of alternatives.
 
-| Existing option | Already solves | When to use it instead |
-| --- | --- | --- |
-| [klogg, upstream README](https://github.com/variar/klogg#readme) | Reads large logs directly; regex and context views, follow/reload. Its authors say it can handle 10+ GB. | Browsing huge or changing logs, regular expressions, interactive navigation. This project has not independently reproduced their size claim. |
-| [ripgrep, upstream README](https://github.com/BurntSushi/ripgrep#readme) | Fast line-oriented regex and fixed-string search, multi-file workflows and shell integration. | Ad hoc search, recursive queries, regex. LogSlice's literal search is not a ripgrep replacement. |
-| Plain copy/paste | Small excerpts can be sent immediately. | Informal reading when the precise byte range and later re-verification don't matter. |
+| Existing tool | Documented strengths | When to use it instead |
+|---|---|---|
+| [klogg](https://klogg.filimonov.dev/) | Large-file GUI search, regex, matched context and follow/reload | Everyday interactive browsing and changing logs |
+| [ripgrep](https://github.com/BurntSushi/ripgrep) | Fast portable literal/regex search, command-line scripting, JSON, byte offsets and compression input | Multi-file search, terminal workflows, flexible matching |
+| [lnav](https://docs.lnav.org/en/stable/usage.html), [commands](https://docs.lnav.org/en/stable/commands.html) | Log formats, time ordering, SQL analysis, exports of marked/raw/anonymized views | Structured multi-source analysis |
+| [LogViewPlus](https://www.logviewplus.com/docs/save.html), [bookmarks](https://www.logviewplus.com/docs/bookmark_commands.html) | Filter/export to multiple formats, analysis archives and bookmark workflows | Broad interactive log management |
 
-**Product hypothesis, not proven demand:** hashing a chosen excerpt and its parent file while recording line numbers and byte offsets removes a manual evidence handoff step. The recipient with the original file can independently reproduce the exact range. Sending text is optional; no upload or central service is needed.
+**Evidence workflow hypothesis:** people already have good search, browsing and export tools. LogSlice is intentionally narrower: one stable file, exact byte-and-line ranges, full-source identity, minimal receipt default, explicit selection, independent verification. The public documentation reviewed does not establish that these alternatives have no equivalent verification feature. This is a product hypothesis, not evidence of exclusivity. No faster-than-ripgrep claim.
 
-**Pass/fail bar for this Preview:** the complete workflow must work on a synthetic GiB log with bounded memory, preserve source bytes and CRLF, detect edits inside *and outside* the selected range, and withhold content by default. Runtime measurement is local, not a faster-than-competitors claim. A useful next study would give analysts the same excerpt handoff task in their normal tools and LogSlice; compare successful verification, elapsed human time and unnecessary information disclosed.
+**SentinelTrace boundary:** leave acquisition, source correlation, investigation timeline, and incident findings to SentinelTrace. A LogSlice receipt may be a portable evidence input; it must not be represented as a verified attribution or case closure. Avoid adding continuous tail, compressed archive extraction, parsers, accounts, AI APIs, central storage or arbitrary third-party plugins merely to match competitors.
 
-**Boundary:** one stable source. No cross-source timeline, attribution, incident verdict, signed chain of custody, regex, decompression, continuous live tail, EVTX or ETL ingestion.
+**Pilot gate:** ask consenting analysts to locate a synthetic error and transfer independently verifiable selected evidence, using existing tools versus LogSlice. Measure time, successful independent verification, unwanted disclosure and user errors; no completed pilot or demand claim in this RC.

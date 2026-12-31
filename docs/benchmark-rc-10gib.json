@@ -1,0 +1,35 @@
+{
+  "version": "logslice 1.0.0-rc.1",
+  "system": "Windows",
+  "arch": "AMD64",
+  "fixture_bytes": 10737418240,
+  "rows": 10485760,
+  "row_bytes": 1024,
+  "matches": 3,
+  "page_offset": 0,
+  "expected_page_lines": [
+    37,
+    5242881,
+    10485749
+  ],
+  "cache": "OS-managed after fixture generation; repeated trials are warm-style, not verified cold-cache measurements; no OS cache manipulation",
+  "scan": {
+    "wall_seconds": 1.864418,
+    "child_peak_working_set_bytes": 5029888,
+    "first_row_seconds": 0.012799
+  },
+  "preview": {
+    "wall_seconds": 5.660336,
+    "child_peak_working_set_bytes": 5017600
+  },
+  "seal": {
+    "wall_seconds": 5.631438,
+    "child_peak_working_set_bytes": 5050368
+  },
+  "verify": {
+    "wall_seconds": 5.616083,
+    "child_peak_working_set_bytes": 5050368
+  },
+  "receipt_bytes": 708,
+  "oracle": "all complete scans, page raw positions, full SHA-256, disjoint range SHA-256/coordinates and re-verification matched independent expectations"
+}

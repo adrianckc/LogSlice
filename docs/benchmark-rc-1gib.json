@@ -1,0 +1,319 @@
+{
+  "version": "logslice 1.0.0-rc.1",
+  "system": "Windows",
+  "arch": "AMD64",
+  "fixture_bytes": 1073741824,
+  "rows": 1048576,
+  "row_bytes": 1024,
+  "matches": 3,
+  "page_offset": 0,
+  "expected_page_lines": [
+    37,
+    524289,
+    1048565
+  ],
+  "cache": "OS-managed after fixture generation; repeated trials are warm-style, not verified cold-cache measurements; no OS cache manipulation",
+  "baseline_version": "logslice 0.1.0 Preview",
+  "comparison": {
+    "v0.1": {
+      "trials": 20,
+      "median_seconds": 0.20652949999999998,
+      "p95_seconds": 0.259706,
+      "maximum_peak_working_set_bytes": 4714496,
+      "raw_trials": [
+        {
+          "wall_seconds": 0.204848,
+          "child_peak_working_set_bytes": 4706304
+        },
+        {
+          "wall_seconds": 0.199295,
+          "child_peak_working_set_bytes": 4714496
+        },
+        {
+          "wall_seconds": 0.198021,
+          "child_peak_working_set_bytes": 4710400
+        },
+        {
+          "wall_seconds": 0.195947,
+          "child_peak_working_set_bytes": 4706304
+        },
+        {
+          "wall_seconds": 0.200697,
+          "child_peak_working_set_bytes": 4706304
+        },
+        {
+          "wall_seconds": 0.234182,
+          "child_peak_working_set_bytes": 4706304
+        },
+        {
+          "wall_seconds": 0.205922,
+          "child_peak_working_set_bytes": 4685824
+        },
+        {
+          "wall_seconds": 0.23911,
+          "child_peak_working_set_bytes": 4694016
+        },
+        {
+          "wall_seconds": 0.207137,
+          "child_peak_working_set_bytes": 4702208
+        },
+        {
+          "wall_seconds": 0.203027,
+          "child_peak_working_set_bytes": 4706304
+        },
+        {
+          "wall_seconds": 0.194698,
+          "child_peak_working_set_bytes": 4702208
+        },
+        {
+          "wall_seconds": 0.191843,
+          "child_peak_working_set_bytes": 4710400
+        },
+        {
+          "wall_seconds": 0.207583,
+          "child_peak_working_set_bytes": 4714496
+        },
+        {
+          "wall_seconds": 0.205656,
+          "child_peak_working_set_bytes": 4706304
+        },
+        {
+          "wall_seconds": 0.215625,
+          "child_peak_working_set_bytes": 4698112
+        },
+        {
+          "wall_seconds": 0.2675,
+          "child_peak_working_set_bytes": 4702208
+        },
+        {
+          "wall_seconds": 0.259706,
+          "child_peak_working_set_bytes": 4710400
+        },
+        {
+          "wall_seconds": 0.234751,
+          "child_peak_working_set_bytes": 4702208
+        },
+        {
+          "wall_seconds": 0.252193,
+          "child_peak_working_set_bytes": 4702208
+        },
+        {
+          "wall_seconds": 0.214199,
+          "child_peak_working_set_bytes": 4702208
+        }
+      ]
+    },
+    "rc-legacy": {
+      "trials": 20,
+      "median_seconds": 0.215668,
+      "p95_seconds": 0.261686,
+      "maximum_peak_working_set_bytes": 4976640,
+      "raw_trials": [
+        {
+          "wall_seconds": 0.206121,
+          "child_peak_working_set_bytes": 4968448
+        },
+        {
+          "wall_seconds": 0.195466,
+          "child_peak_working_set_bytes": 4956160
+        },
+        {
+          "wall_seconds": 0.201519,
+          "child_peak_working_set_bytes": 4956160
+        },
+        {
+          "wall_seconds": 0.225215,
+          "child_peak_working_set_bytes": 4956160
+        },
+        {
+          "wall_seconds": 0.229387,
+          "child_peak_working_set_bytes": 4968448
+        },
+        {
+          "wall_seconds": 0.254036,
+          "child_peak_working_set_bytes": 4968448
+        },
+        {
+          "wall_seconds": 0.237839,
+          "child_peak_working_set_bytes": 4952064
+        },
+        {
+          "wall_seconds": 0.19681,
+          "child_peak_working_set_bytes": 4947968
+        },
+        {
+          "wall_seconds": 0.18777,
+          "child_peak_working_set_bytes": 4947968
+        },
+        {
+          "wall_seconds": 0.201005,
+          "child_peak_working_set_bytes": 4956160
+        },
+        {
+          "wall_seconds": 0.192695,
+          "child_peak_working_set_bytes": 4952064
+        },
+        {
+          "wall_seconds": 0.192888,
+          "child_peak_working_set_bytes": 4947968
+        },
+        {
+          "wall_seconds": 0.197634,
+          "child_peak_working_set_bytes": 4976640
+        },
+        {
+          "wall_seconds": 0.255931,
+          "child_peak_working_set_bytes": 4972544
+        },
+        {
+          "wall_seconds": 0.261686,
+          "child_peak_working_set_bytes": 4960256
+        },
+        {
+          "wall_seconds": 0.241098,
+          "child_peak_working_set_bytes": 4952064
+        },
+        {
+          "wall_seconds": 0.241386,
+          "child_peak_working_set_bytes": 4947968
+        },
+        {
+          "wall_seconds": 0.269647,
+          "child_peak_working_set_bytes": 4947968
+        },
+        {
+          "wall_seconds": 0.237978,
+          "child_peak_working_set_bytes": 4956160
+        },
+        {
+          "wall_seconds": 0.205466,
+          "child_peak_working_set_bytes": 4964352
+        }
+      ]
+    },
+    "rc-stream": {
+      "trials": 20,
+      "median_seconds": 0.20319399999999999,
+      "p95_seconds": 0.248173,
+      "maximum_peak_working_set_bytes": 5038080,
+      "raw_trials": [
+        {
+          "wall_seconds": 0.202729,
+          "child_peak_working_set_bytes": 5009408,
+          "first_row_seconds": 0.011466
+        },
+        {
+          "wall_seconds": 0.195538,
+          "child_peak_working_set_bytes": 5005312,
+          "first_row_seconds": 0.011961
+        },
+        {
+          "wall_seconds": 0.218685,
+          "child_peak_working_set_bytes": 5021696,
+          "first_row_seconds": 0.010845
+        },
+        {
+          "wall_seconds": 0.216719,
+          "child_peak_working_set_bytes": 5013504,
+          "first_row_seconds": 0.015151
+        },
+        {
+          "wall_seconds": 0.216347,
+          "child_peak_working_set_bytes": 5038080,
+          "first_row_seconds": 0.014216
+        },
+        {
+          "wall_seconds": 0.247636,
+          "child_peak_working_set_bytes": 5021696,
+          "first_row_seconds": 0.011669
+        },
+        {
+          "wall_seconds": 0.200247,
+          "child_peak_working_set_bytes": 5025792,
+          "first_row_seconds": 0.011885
+        },
+        {
+          "wall_seconds": 0.194978,
+          "child_peak_working_set_bytes": 5009408,
+          "first_row_seconds": 0.012104
+        },
+        {
+          "wall_seconds": 0.194337,
+          "child_peak_working_set_bytes": 5025792,
+          "first_row_seconds": 0.010671
+        },
+        {
+          "wall_seconds": 0.20001,
+          "child_peak_working_set_bytes": 5017600,
+          "first_row_seconds": 0.011032
+        },
+        {
+          "wall_seconds": 0.198066,
+          "child_peak_working_set_bytes": 5017600,
+          "first_row_seconds": 0.010798
+        },
+        {
+          "wall_seconds": 0.191121,
+          "child_peak_working_set_bytes": 5038080,
+          "first_row_seconds": 0.012023
+        },
+        {
+          "wall_seconds": 0.194885,
+          "child_peak_working_set_bytes": 5025792,
+          "first_row_seconds": 0.010834
+        },
+        {
+          "wall_seconds": 0.203659,
+          "child_peak_working_set_bytes": 5017600,
+          "first_row_seconds": 0.01191
+        },
+        {
+          "wall_seconds": 0.196434,
+          "child_peak_working_set_bytes": 5013504,
+          "first_row_seconds": 0.011024
+        },
+        {
+          "wall_seconds": 0.228462,
+          "child_peak_working_set_bytes": 5017600,
+          "first_row_seconds": 0.012671
+        },
+        {
+          "wall_seconds": 0.248173,
+          "child_peak_working_set_bytes": 5017600,
+          "first_row_seconds": 0.012437
+        },
+        {
+          "wall_seconds": 0.234777,
+          "child_peak_working_set_bytes": 5017600,
+          "first_row_seconds": 0.01413
+        },
+        {
+          "wall_seconds": 0.265254,
+          "child_peak_working_set_bytes": 5025792,
+          "first_row_seconds": 0.013727
+        },
+        {
+          "wall_seconds": 0.204426,
+          "child_peak_working_set_bytes": 5005312,
+          "first_row_seconds": 0.011279
+        }
+      ]
+    }
+  },
+  "rc_legacy_median_ratio": 1.044247916157256,
+  "rc_stream_median_ratio": 0.9838497648035753,
+  "preview": {
+    "wall_seconds": 0.575782,
+    "child_peak_working_set_bytes": 5025792
+  },
+  "seal": {
+    "wall_seconds": 0.589575,
+    "child_peak_working_set_bytes": 5054464
+  },
+  "verify": {
+    "wall_seconds": 0.60595,
+    "child_peak_working_set_bytes": 5066752
+  },
+  "receipt_bytes": 699,
+  "oracle": "all complete scans, page raw positions, full SHA-256, disjoint range SHA-256/coordinates and re-verification matched independent expectations"
+}

@@ -1,7 +1,9 @@
-# v0.1.0 Preview
+# LogSlice v1.0.0-rc.1 — Release Candidate
 
-- Windows x64 offline desktop viewer plus Rust CLI, local search, bounded row previews with exact coordinates.
-- Explicit receipt export (no text/paths by default); verification checks the whole source and selected bytes.
-- Windows Forms native file pickers, cancellable child, optional content sharing only after range preview.
-- This is a Preview, not a signed installer or a forensic chain-of-custody platform. See the README and validation record for supported input and test limits.
-- Download the Windows ZIP and matching .sha256. Compare via `Get-FileHash .\LogSlice-0.1.0-windows-x64.zip -Algorithm SHA256`; same-channel digest is an integrity check, not a publisher signature.
+- Streaming bounded pages, progress, hit-centered raw offsets, native Windows virtualized table and exact range review.
+- Local six-page cache (metadata revalidation; no disk index); UTF-8 and BOM UTF-16; bounded regex.
+- v2 disjoint ranges, whole-source review token and no-replace publication. Digest-only by default; explicit exact bytes and text. v1 compatibility and optional independent verifier.
+- Structured schema and Cargo.lock CycloneDX inventory, build-path remapping and archive privacy regression check.
+- Verified synthetic 1/10/20 GiB; see local validation, including exact limits and untested gates.
+
+This is a release candidate, not Authenticode-signed Stable software or a provenance/forensic custody guarantee. No source or log file is uploaded by the application. Verify ZIP SHA-256 sidecar and, when published, the actual GitHub build attestation separately.

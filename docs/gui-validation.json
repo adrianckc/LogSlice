@@ -1,0 +1,9 @@
+{
+  "cached_previous_ms": 78.91980000000001,
+  "cached_next_ms": 77.8969,
+  "cancel_ms": 31.788,
+  "parent_peak_working_set_bytes": 47325184,
+  "maximum_measured_child_peak_working_set_bytes": 5693440,
+  "measured_children": 10,
+  "combined_individual_peaks_upper_bound_bytes": 53018624
+}

@@ -1,0 +1,9 @@
+# Roadmap and release boundaries
+
+- v0.1 Preview: bounded UTF-8 literal search and v1 one-range receipt. [Historical validation](VALIDATION-v0.1.md)
+- RC delivered (v0.2/v0.3 scope consolidated in a candidate): streamed bounded result pages/progress; hit-centered preview; native Windows virtualized page; explicit review-and-hash; v2 multi-range with v1 compatibility; BOM UTF-16LE/BE; bounded regex; atomic no-overwrite publication; six-page in-memory cache with source stamp; independent Python verifier; schema and lock dependency inventory.
+- Candidate-only checks: Windows local real CLI and hidden control/child tests; large synthetic benchmark; hosted Windows/Linux acceptance awaited until verified. No current claim of Authenticode, true cold-cache speed, adversarial directory security, full-chain custody or production pilot.
+- Deferred deliberately: persistent/sparse arbitrary-line checkpoint index (cached visited pages instead), genuine cold-cache benchmark in dedicated isolated VM, visible keyboard/DPI/accessibility pilot on clean Windows runtimes, independently measured real workflow comparisons, signed publisher binaries if available. Do not expand to multi-source timelines.
+- Stable release decision must distinguish completed mechanical gates from these remaining pilot/signing and environment checks. A new tag does not itself establish acceptance.
+
+Targets for a future Stable decision: exact independent raw line/byte/digest parity, no source changes/accidental output overwrite, no implicit content/path disclosure, complete/partial status correctness, 10/20 GiB bounded-memory search, CLI default child working set ≤64 MiB, desktop parent + active child ≤160 MiB for a representative workflow, early first row ≤500 ms and responsive cancellation ≤500 ms on reference local hardware, warm-style 1 GiB median regression ≤15% on equivalent fixture; separately report truly cold vs warm only when verified.

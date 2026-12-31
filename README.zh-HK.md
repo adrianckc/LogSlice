@@ -1,23 +1,20 @@
-# LogSlice：從大 log 擷取可覆核嘅片段
+# LogSlice：大型日誌可覆核證據交接工具
 
-**v0.1.0 Preview** · [English](README.md)
+**v1.0.0-rc.1 Release Candidate**（未簽署、非 Stable）· [English](README.md)
 
-你搵到一行錯誤，但對方收到截圖後，未必知佢出自邊一份檔案、前後有冇漏行。LogSlice 可以喺本機搜尋大型 UTF‑8 log，畀你揀一段、預覽，再輸出一份 JSON 收據。對方有同一份原檔，就算改咗檔名，都可以核對整份檔案及所選範圍。預設唔會放入檔名、路徑、搜尋字眼或原文。
+重點唔係再整一個 SIEM，而係**喺本機大型 log 搵到幾行、有原始 byte 位置同整份原檔 SHA-256，可以畀持有同一份原檔嘅人獨立覆核**。預設 JSON 收據無原文、檔名、路徑、搜尋字眼；唔會自動上載、記錄歷史或建立磁碟索引。
 
-**Windows 三步試：**
+1. 解壓 Windows x64 ZIP，兩個 EXE 放喺同一位置。開 **LogSliceDesk.exe**，揀 `examples/demo.log`，搜尋 `WARN`。支援純文字／受限 regex、大細楷選項、即時結果同掃描進度。
+2. 雙擊或者選擇結果，輸入行號範圍（例如 `2-4,8`），按 **Preview & hash**。程式重新讀晒原檔並計 SHA-256，展示所選完整文字；控制字元及換行以可見方式顯示。
+3. 按 **Save receipt…**。預設唔包含原文；特意剔選 **Include exact bytes/text** 先包含原始 bytes 同文字。舊檔唔會覆蓋。按 **Verify receipt…** 用同一份原檔或相同副本驗證 v1/v2 收據。
+4. **Cancel** 可停止讀取；完成前搜尋結果唔當作完整結果。Ctrl+F 搜尋框，F3 / Shift+F3 翻頁。
 
-1. 解壓 Windows x64 ZIP，保留 `LogSliceDesk.exe` 同 `logslice.exe` 喺同一個資料夾。開前者，揀 `examples/demo.log`，搜尋 `WARN`。Windows 介面現為英文。
-2. 雙擊結果揀一行，或者設定起訖行，按 **Preview range** 覆核，再按 **Save receipt…**。預設只輸出雜湊及位置；剔選 **Include exact text** 先會包含所選原文。舊檔唔會被覆蓋。
-3. 揀同一原檔或相同副本，按 **Verify receipt…** 選收據。只要原檔有一個 byte 改咗，即使唔喺所選範圍，完整驗證都會失敗。掃描期間可按 **Cancel**。
+**版本範圍：** UTF-8（可有 BOM）以及有 BOM 嘅 UTF-16LE/BE。每行原始資料最多 1 MiB；一次最多 16 個不重疊範圍、128 行、256 KiB。搜尋最多每頁 200 個命中（Windows 介面 50），包括附近行。最多六頁曾經查閱嘅結果暫存在記憶體，重用前核對本機檔案身分；新頁會重新掃描，未有稀疏行索引或任意行即時跳轉。跨來源事件關聯、Incident timeline 由 SentinelTrace 負責。
 
-**有咩限制？**
+**安全界線：** 原檔內容唔會被改寫。請用有授權、穩定、可信目錄內嘅本機檔案。Windows 拒絕 UNC／mapped remote drive、ADS、裝置及 reparse/junction/symlink；檔案仍被 writer 使用時可能無法讀取。Linux 亦拒絕 symbolic link，但無承諾識別所有遠端 mount。呢個工具唔係防止惡意目錄競爭嘅安全沙箱。匯出採用不覆蓋嘅完整檔案發佈；強制中斷可能留下本工具自己嘅 staging temp 檔，需確認身份後手動移除。
 
-- 大細楷有別嘅純文字搜尋，唔支援 regex、實時追蹤、壓縮檔或跨來源時間線。只係搵字，ripgrep 已經好實用；LogSlice 重點係交接時可以覆核原始位址。
-- 行號由 1 開始；byte 位置由 0 開始，左含右不含，計埋原有換行。每行最多 1 MiB；一次選最多 128 行、256 KiB。只支援 UTF‑8（可有 BOM），唔會默默取代讀唔到嘅字元。每行最多預覽 240 個 Unicode 字元，俾截短嘅行唔准連原文匯出，只准出雜湊收據。
-- Windows 讀取期間唔接受其他 writer；開緊、仲有程式寫入嘅 log 可能開唔到。請用穩定而獲授權嘅本機副本。搜尋預設最多 20 個命中，唔等於掃晒成個檔；結果會交代有冇讀到 EOF。
-- 冇自動上載、冇索引，亦唔會幫你遮敏感資料。即使冇內容，hash、長度同位置仍然可能透露資料。檔案同步、檔案對話框同終端機紀錄由作業系統控制。要分享原文之前先自己睇清楚；雙方都可以改原檔同收據時，收據唔可以證明作者、時間或法律上嘅證物鏈。
-- 呢個 Preview 未簽署，唔建議為咗運行而關閉 Windows 安全防護。Windows 桌面版需要 .NET Framework 4.x，CLI 亦可喺 Linux 編譯。
+收據驗證證明原檔及選擇範圍 byte 一致，**唔代表證物來源、時間、作者或法律上證物鏈**。雙方都可改原檔及收據時可製造新匹配組合。即使無原文，雜湊同長度仍可能透露資料；程式唔會自動遮敏感資訊。
 
-[英文 CLI 指令](README.md#command-line) · [測試方法及 1 GiB 實測](docs/VALIDATION.md) · [同 klogg／ripgrep 比較](docs/RESEARCH.md)
+[CLI 指令](README.md#cli) · [RC 實測及限制](docs/VALIDATION.md) · [研究及定位](docs/RESEARCH.md) · [後續計劃](docs/ROADMAP.md)
 
-程式授權：**MIT OR Apache-2.0**。
+MIT OR Apache-2.0。

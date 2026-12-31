@@ -1,11 +1,13 @@
 //! Local, bounded single-source text inspection. Output coordinates always refer to raw source bytes.
+mod safety;
+pub mod v2;
 use memchr::{memchr, memmem};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     collections::VecDeque,
-    fs::{File, Metadata, OpenOptions},
-    io::{self, BufRead, BufReader, Read, Write},
+    fs::{File, Metadata},
+    io::{self, BufRead, BufReader, Read},
     path::Path,
 };
 
@@ -18,47 +20,10 @@ fn ioe(e: io::Error) -> String {
     format!("I/O: {e}")
 }
 fn open_regular(path: &Path) -> R<(File, Metadata)> {
-    // Check before open so a FIFO or device isn't read as an ordinary log.
-    if !std::fs::metadata(path).map_err(ioe)?.is_file() {
-        return Err("expected a regular file".into());
-    }
-    let mut options = OpenOptions::new();
-    options.read(true);
-    // Windows: permit other readers, but not concurrent write/delete opens while scanning.
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        options.share_mode(1);
-    }
-    let file = options.open(path).map_err(ioe)?;
-    let meta = file.metadata().map_err(ioe)?;
-    if !meta.is_file() {
-        return Err("expected a regular file".into());
-    }
-    Ok((file, meta))
+    safety::checked_regular(path)
 }
 fn unchanged(path: &Path, file: &File, before: &Metadata) -> R<()> {
-    for after in [
-        file.metadata().map_err(ioe)?,
-        std::fs::metadata(path).map_err(ioe)?,
-    ] {
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt;
-            if after.dev() != before.dev()
-                || after.ino() != before.ino()
-                || (after.ctime(), after.ctime_nsec()) != (before.ctime(), before.ctime_nsec())
-            {
-                return Err("source changed during read; retry on a stable copy".into());
-            }
-        }
-        if after.len() != before.len()
-            || after.modified().map_err(ioe)? != before.modified().map_err(ioe)?
-        {
-            return Err("source changed during read; retry on a stable copy".into());
-        }
-    }
-    Ok(())
+    safety::stable(path, file, before, &safety::stamp(file, before)?)
 }
 struct Lines {
     rd: BufReader<File>,
@@ -363,24 +328,7 @@ pub fn export(path: &Path, a: u64, b: u64, expected: &str, dest: &Path, txt: boo
     }
     let mut bytes = serde_json::to_vec_pretty(&receipt).map_err(|e| e.to_string())?;
     bytes.push(b'\n');
-    #[cfg(windows)]
-    if dest
-        .components()
-        .any(|c| matches!(c, std::path::Component::Normal(n) if n.to_string_lossy().contains(':')))
-    {
-        return Err("alternate data stream destinations are not supported".into());
-    }
-    let mut out = OpenOptions::new();
-    out.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        out.mode(0o600);
-    }
-    let mut out = out.open(dest).map_err(ioe)?;
-    out.write_all(&bytes)
-        .and_then(|_| out.sync_all())
-        .map_err(|e| format!("output may be incomplete: {e}"))?;
+    safety::publish(dest, &bytes)?;
     Ok(receipt)
 }
 pub fn verify(path: &Path, receipt_path: &Path) -> R<Receipt> {

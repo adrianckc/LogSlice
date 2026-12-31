@@ -1,4 +1,4 @@
-name: Verify Preview
+name: Verify candidate
 on:
   push:
   pull_request:
@@ -11,34 +11,64 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 18
+    timeout-minutes: 22
     env:
       CARGO_BUILD_JOBS: "2"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Select stable Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: cargo +stable fmt --all -- --check
       - run: cargo +stable clippy --all-targets --locked -- -D warnings
       - run: cargo +stable test --locked
       - run: rustup run stable python scripts/build_release.py
-      - name: Independent end-to-end oracle (Linux)
+      - name: Independent CLI oracles (Linux)
         if: runner.os == 'Linux'
-        run: python3 scripts/check.py target/release/logslice
-      - name: Independent oracle, GUI smoke and archive (Windows)
+        run: |
+          python3 scripts/check.py target/release/logslice
+          python3 scripts/check_v2.py target/release/logslice
+          python3 scripts/dependency_inventory.py --out target/dependency-sbom.cdx.json
+          python3 -c 'import json; assert json.load(open("target/dependency-sbom.cdx.json")) == json.load(open("docs/dependency-sbom.cdx.json"))'
+      - name: Independently check Windows portable package, including hidden actual GUI
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python scripts/check.py target/release/logslice.exe
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./scripts/build-desk.ps1
-          $dir = New-Item -ItemType Directory -Path "target/smoke"
-          $p = Start-Process ./target/release/LogSliceDesk.exe -ArgumentList '--smoke','target/smoke' -PassThru -Wait -WindowStyle Hidden
-          if ($p.ExitCode -ne 0) { throw "GUI smoke failed" }
           ./scripts/package.ps1
-          python scripts/check_archive.py dist/LogSlice-0.1.0-windows-x64.zip
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $hash = (Get-FileHash dist/*.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ((Get-Content dist/*.sha256 -Raw).Split(' ')[0] -ne $hash) { throw "ZIP digest mismatch" }
+          $zip = (Get-ChildItem dist/*.zip).FullName
+          ./scripts/test-package.ps1 -Archive $zip -ExtractDirectory (Join-Path (Get-Location) 'target/portable-test')
+  candidate-package:
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/candidate/') || startsWith(github.ref, 'refs/tags/v'))
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    env:
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup run stable python scripts/build_release.py
+      - shell: pwsh
+        run: |
+          ./scripts/build-desk.ps1
+          ./scripts/package.ps1
+          $zip = (Get-ChildItem dist/*.zip).FullName
+          ./scripts/test-package.ps1 -Archive $zip -ExtractDirectory (Join-Path (Get-Location) 'target/portable-test')
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: 'dist/*.zip'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: LogSlice-windows-x64-${{ github.sha }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
