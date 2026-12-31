@@ -4,6 +4,8 @@ Search a large local text log, identify the exact original byte ranges, and shar
 
 **[Download Windows x64 portable ZIP](https://github.com/adrianckc/LogSlice/releases/download/v1.0.0/LogSlice-1.0.0-windows-x64.zip)** · [Stable v1.0.0 release and SHA-256](https://github.com/adrianckc/LogSlice/releases/tag/v1.0.0) · [繁體中文](README.zh-HK.md)
 
+[Watch the 30-second demo](docs/promotion-demo-v100.mp4) | Actual offscreen v1.0.0 UI states, synthetic data, English on-screen captions (silent).
+
 Windows portable desktop (.NET Framework 4.x) + Rust CLI. No account, telemetry, background monitor or external API. EXEs are unsigned; use the release checksum and follow your organisation's endpoint controls.
 
 - **Find:** bounded streaming literal/regex search with contextual lines and exact byte offsets.

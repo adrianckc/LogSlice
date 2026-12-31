@@ -2,6 +2,8 @@
 
 **[下載 Windows x64 免安裝 ZIP](https://github.com/adrianckc/LogSlice/releases/download/v1.0.0/LogSlice-1.0.0-windows-x64.zip)** · [v1.0.0 Stable 及 SHA-256](https://github.com/adrianckc/LogSlice/releases/tag/v1.0.0) · [English](README.md)
 
+[30 秒英文示範影片](docs/promotion-demo-v100.mp4)｜正式 v1.0.0 原生畫面、合成測試資料、無聲英文字幕。
+
 Windows 桌面程式及 Rust CLI。無需帳戶、背景服務或外部 API；EXE 未簽署，請核對 release checksum 並遵守公司 endpoint 安全政策。
 
 在一個 Windows 測試環境，正式 v1.0.0 CLI 於 128 MiB 合成 log 的七次隨機排列 warm-style 測試全部找出三個已知命中，中位時間 41.6 ms，CLI 子進程 peak working set 最高 4.8 MiB。只代表這個測試情境，並非全面速度或硬碟讀寫保證。[重現步驟及 Windows 工具比較](docs/BENCHMARK-COMPARISON.md)。
