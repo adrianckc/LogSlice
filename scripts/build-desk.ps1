@@ -9,5 +9,5 @@ if(-not $m.Success){throw 'Package version missing'}
 $version=$m.Groups[1].Value
 $info=Join-Path $OutputDirectory 'LogSliceVersion.generated.cs'
 [IO.File]::WriteAllText($info,('[assembly:System.Reflection.AssemblyInformationalVersion("'+$version+'")]'),[Text.UTF8Encoding]::new($false))
-& $compiler /nologo /optimize+ /platform:x64 /target:winexe /utf8output /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:System.Core.dll ("/out:"+ (Join-Path $OutputDirectory 'LogSliceDesk.exe')) (Join-Path $PSScriptRoot '..\windows\LogSliceDesk.cs') $info
+& $compiler /nologo /optimize+ /platform:x64 /target:winexe ("/win32manifest:"+ (Join-Path $PSScriptRoot '..\windows\LogSliceDesk.manifest')) /utf8output /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:System.Core.dll ("/out:"+ (Join-Path $OutputDirectory 'LogSliceDesk.exe')) (Join-Path $PSScriptRoot '..\windows\LogSliceDesk.cs') $info
 if ($LASTEXITCODE -ne 0) { throw 'Viewer compilation failed.' }

@@ -1,9 +1,13 @@
 {
-  "cached_previous_ms": 78.91980000000001,
-  "cached_next_ms": 77.8969,
-  "cancel_ms": 31.788,
-  "parent_peak_working_set_bytes": 47325184,
-  "maximum_measured_child_peak_working_set_bytes": 5693440,
-  "measured_children": 10,
-  "combined_individual_peaks_upper_bound_bytes": 53018624
+  "keyboard_handler_dispatch_passed": true,
+  "cache_restored_mtime_invalidation_passed": true,
+  "accessible_action_names_and_tab_stops": true,
+  "bilingual_and_dark_palette_checks": true,
+  "cached_previous_ms": 62.778400000000005,
+  "cached_next_ms": 78.1684,
+  "cancel_ms": 62.267500000000005,
+  "parent_peak_working_set_bytes": 49430528,
+  "maximum_measured_child_peak_working_set_bytes": 5705728,
+  "measured_children": 13,
+  "combined_individual_peaks_upper_bound_bytes": 55136256
 }

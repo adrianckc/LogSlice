@@ -71,6 +71,11 @@ def main():
             src.write_bytes(raw);events("scan",src,"x",ok=False);check("malformed/oversized raw input "+raw[:6].hex())
         src.write_bytes(b"first\nsecond\nthird\nfourth\n")
         original=src.read_bytes();preview=one("preview-ranges",src,"1,3");check("source metadata stamp binds cache",one("source-info",src)["source_stamp"]==preview["source_stamp"])
+        before=src.stat();stamp1=one("source-info",src)["source_stamp"]
+        src.write_bytes(original.replace(b"second",b"SECOND"))
+        os.utime(src,ns=(before.st_atime_ns,before.st_mtime_ns))
+        check("same-size content edit with restored mtime invalidates cache stamp",src.stat().st_size==before.st_size and src.stat().st_mtime_ns==before.st_mtime_ns and one("source-info",src)["source_stamp"]!=stamp1)
+        src.write_bytes(original);preview=one("preview-ranges",src,"1,3")
         one("seal",src,"1,3",preview["preview_token"],receipt)
         one("seal",src,"1,3",preview["preview_token"],included,"--include-text")
         other.write_bytes(original)

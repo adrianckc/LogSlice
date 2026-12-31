@@ -1,6 +1,6 @@
 [package]
 name = "logslice"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 edition = "2024"
 description = "Bounded local log search and independently verifiable evidence slices"
 license = "MIT OR Apache-2.0"

@@ -1,5 +1,5 @@
 {
-  "checks_passed": 87,
+  "checks_passed": 88,
   "checks": [
     "utf8 exact page count and total",
     "utf8 context includes adjacent hits",
@@ -50,6 +50,7 @@
     "malformed/oversized raw input fffe0000",
     "malformed/oversized raw input 585858585858",
     "source metadata stamp binds cache",
+    "same-size content edit with restored mtime invalidates cache stamp",
     "relocated identical source",
     "digest-only excerpt cannot verify",
     "same-size unseen edit after review refuses",
@@ -94,5 +95,5 @@
     "hardlink creation denied by host",
     "actual mapped remote drive not mounted/tested"
   ],
-  "cancel_child_seconds": 0.001734
+  "cancel_child_seconds": 0.002036
 }

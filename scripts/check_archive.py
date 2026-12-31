@@ -28,7 +28,7 @@ def main():
         bad=[]
         for info in z.infolist():
             if info.file_size>16*1024*1024:
-                raise SystemExit("archive entry exceeds expected Preview size")
+                raise SystemExit("archive entry exceeds portable package size cap")
             b=z.read(info.filename).lower()
             name=info.filename.lower().encode("utf-8")
             if any(mark in b or mark in name for mark in patterns):

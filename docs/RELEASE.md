@@ -1,9 +1,9 @@
-# LogSlice v1.0.0-rc.1 — Release Candidate
+# LogSlice v1.0.0 — Stable supported scope
 
-- Streaming bounded pages, progress, hit-centered raw offsets, native Windows virtualized table and exact range review.
-- Local six-page cache (metadata revalidation; no disk index); UTF-8 and BOM UTF-16; bounded regex.
-- v2 disjoint ranges, whole-source review token and no-replace publication. Digest-only by default; explicit exact bytes and text. v1 compatibility and optional independent verifier.
-- Structured schema and Cargo.lock CycloneDX inventory, build-path remapping and archive privacy regression check.
-- Verified synthetic 1/10/20 GiB; see local validation, including exact limits and untested gates.
+- Streaming large local UTF-8/BOM UTF-16 pages with context, bounded literal/regex search and original byte positions.
+- Six-page local memory cache; Windows creation/ChangeTime/attributes now form part of each source stamp. Same-size edits with restored mtime invalidate cached pages in our regression. No persistent or sparse line index.
+- Whole-source preview and independently verified multi-range v2 receipts; no-overwrite publication; metadata-only default, exact bytes/text opt-in, v1 compatibility and independent Python verifier.
+- Windows light/dark palettes, English/HK Traditional Chinese labels, accessible control names and keyboard commands (system DPI awareness; visual tests at actual 96 DPI and simulated 150% geometry).
+- Schema, dependency inventory, path-remapped builds and portable archive checks. See [validation](VALIDATION.md), which separates Stable delta from RC 1/10/20 GiB synthetic benchmarks and remaining test limitations.
 
-This is a release candidate, not Authenticode-signed Stable software or a provenance/forensic custody guarantee. No source or log file is uploaded by the application. Verify ZIP SHA-256 sidecar and, when published, the actual GitHub build attestation separately.
+Unsigned executable; no legal provenance/chain-of-custody, source authenticity, manual visible native picker/physical high-DPI/screen-reader pilot or actual cold-cache certification. Verify the ZIP SHA-256 and actual released GitHub workflow provenance separately.

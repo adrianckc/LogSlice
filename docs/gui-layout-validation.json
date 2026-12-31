@@ -1,0 +1,33 @@
+{
+  "scope": "Nonactivating off-screen WinForms render; scale 150 is simulated geometry at actual 96 DPI",
+  "english_light": {
+    "requested_simulated_percent": 100,
+    "actual_dpi_x": 96,
+    "width": 1160,
+    "height": 810,
+    "brand": "{X=3,Y=0,Width=334,Height=39}",
+    "brand_visible": true,
+    "brand_text": "LOGSLICE   /   LOCAL EVIDENCE",
+    "source": "{X=343,Y=0,Width=548,Height=39}",
+    "source_visible": true,
+    "source_text": "utf8  •  245 bytes",
+    "search": "{X=177,Y=3,Width=85,Height=29}",
+    "save": "{X=181,Y=3,Width=102,Height=29}",
+    "review": "{X=0,Y=0,Width=1110,Height=201}"
+  },
+  "zh_hk_dark": {
+    "requested_simulated_percent": 150,
+    "actual_dpi_x": 96,
+    "width": 1460,
+    "height": 920,
+    "brand": "{X=4,Y=0,Width=398,Height=60}",
+    "brand_visible": true,
+    "brand_text": "LOGSLICE ／ 本機證據",
+    "source": "{X=410,Y=0,Width=655,Height=60}",
+    "source_visible": true,
+    "source_text": "utf8  •  245 bytes",
+    "search": "{X=234,Y=4,Width=128,Height=46}",
+    "save": "{X=235,Y=4,Width=153,Height=46}",
+    "review": "{X=0,Y=0,Width=1394,Height=164}"
+  }
+}

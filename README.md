@@ -1,27 +1,32 @@
 # LogSlice — local, independently verifiable evidence slices
 
-**v1.0.0-rc.1 · Release Candidate, not a signed Stable release** · Windows desktop + portable Rust CLI · [繁體中文](README.zh-HK.md)
+**v1.0.0 · Stable supported scope · unsigned Windows EXEs** · Windows desktop + portable Rust CLI · [繁體中文](README.zh-HK.md)
 
 Find a relevant line in a large local log, review the exact bytes, then create a small receipt someone with the original file can independently verify. Default receipts contain **no log text, paths, names or search terms**. They describe the full source SHA-256 and precise original ranges. No account, background monitor, telemetry, external API or disk index.
 
 ![Off-screen native Windows form showing the synthetic example](docs/demo.png)
 
-*Actual nonactivating off-screen WinForms render, with the displayed synthetic path shortened. No production inputs.*
+*Actual nonactivating off-screen WinForms render at 96 DPI, with the displayed synthetic path shortened. No production inputs. [繁體中文／dark mode at simulated 150% layout](docs/demo-dark-zh-HK.png).*
 
 ## Try it
 
 1. Extract the Windows x64 ZIP into a trusted local directory, keeping the two EXEs together. Open **LogSliceDesk.exe**, choose **examples/demo.log**, search **WARN**. Results arrive as the file is read, with original line/byte coordinates and context. Choose literal or bounded regex, with optional case-insensitive search.
 2. Double-click a row or select rows and choose **Use selected rows**. Edit line ranges (for example `2-4,8`). Choose **Preview & hash**: this independently reads and hashes the complete source, then displays all selected text with control characters and line endings visibly escaped. Earlier search results are provisional until the scan completes.
 3. **Save receipt…** creates a new file only. Keep **Include exact bytes/text** unchecked to omit original text. Enable it only after reviewing all selected information. **Verify receipt…** verifies a v1 or v2 receipt against an identical source copy, even if the file has been renamed.
-4. **Cancel** stops reading. During final publication the GUI attempts to disable cancellation. The application never deliberately replaces an existing destination.
+4. **Cancel** stops reading. Use **繁體中文 / English** and **Dark / Light** to change the app's labels and palette. Language changes invalidate the result cache and review, but retain the selected source and query; native dialogs and scrollbars follow the OS theme. High-contrast mode takes priority. Settings are session-only. During final publication the GUI attempts to disable cancellation. The application never deliberately replaces an existing destination.
 
 | Keyboard | Action |
 | --- | --- |
+| Ctrl+O | Choose local log |
 | Ctrl+F | Query field |
 | Enter | Start a new search |
 | F3 / Shift+F3 | Next / previous page |
+| Ctrl+R | Preview and hash |
+| Ctrl+S | Save new receipt |
+| Ctrl+Shift+V | Verify receipt |
+| Esc | Cancel active read (when permitted) |
 
-The Windows UI displays 50 hits per page plus one surrounding line. Previously visited pages (up to six) are kept only in memory, and rechecked using file identity/size/timestamp before reuse. New pages scan the source from the beginning; the complete pass counts all matching lines exactly. No stored checkpoint index or constant-time random line jump is claimed. Before exporting, the complete source bytes are independently hashed regardless of any cache.
+The Windows UI displays 50 hits per page plus one surrounding line. Previously visited pages (up to six) are kept only in memory, and rechecked using file identity, size, modification and change timestamps before reuse (Windows also includes creation time and file attributes). Restoring the ordinary modification time after a same-size edit does not preserve the tested metadata stamp. This remains a fast metadata guard, **not** a cryptographic source check. New pages scan the source from the beginning; the complete pass counts all matching lines exactly. No stored checkpoint index or constant-time random line jump is claimed. Before exporting, the complete source bytes are independently hashed regardless of any cache.
 
 ## CLI
 
@@ -38,14 +43,14 @@ python scripts/verify_receipt.py .\examples\demo.log .\case.receipt.json
 
 `seal --include-text` explicitly embeds both exact raw bytes and decoded text; no masking or anonymization is performed. `check-excerpt RECEIPT` checks embedded excerpt self-consistency only; it returns `verified:false` because the original source and byte positions have not been independently verified. `source-info FILE` reports a local metadata stamp, **not a full-source digest**. Older v1 commands (`search`, `search-stdin`, `view`, `export`, `verify`) remain available with their original UTF-8-only interface and limits.
 
-On Linux build and use `./logslice`. Exit 0 is successful; 2 is invalid input, read/write failure or verification mismatch. The portable Windows distribution needs .NET Framework 4.x for the UI, not for the Rust CLI.
+On Linux build and use `./logslice`. Exit 0 is successful; 2 is invalid input, read/write failure or verification mismatch. The portable Windows distribution targets Windows 10/11 with the .NET Framework 4.x installed for the UI, not for the Rust CLI. The desktop manifest is system-DPI-aware at startup. Physical 150% monitor switching and screen-reader/manual UI pilot are not claimed; see the actual and simulated renders in validation.
 
 ## Scope and safety
 
 - UTF-8 (with or without BOM), BOM UTF-16LE/BE, LF/CRLF or an unterminated final line. No implicit conversion, replacement decoding, UTF-32, NUL or binary input. Each parsed raw line is limited to 1 MiB. Search checks the complete input; preview and verification parse only through the final selected line and then hash the remaining raw bytes without text validation.
 - Lines are one-based/inclusive; byte offsets are zero-based/[start,end), including original BOM and terminators. Search shows up to 240 Unicode characters centered near the first hit, with clipping markers and exact match byte offsets. Page maximum 200 hits; context maximum five each side. Regex uses bounded Rust regex compilation, without backreferences/look-around; query maximum 4096 UTF-8 bytes.
 - v2 selection: at most 16 sorted non-overlapping ranges, 128 total logical lines, 256 KiB total raw bytes, 2 MiB receipt size. Preview token binds full-file SHA-256, selection digests/coordinates and local source metadata; it is not copied into a receipt. Any changed original bytes after review fail seal.
-- Use an authorised stable regular file in a **trusted local directory**. On Windows the tool rejects UNC/device paths, remote/unknown drives, alternate streams and reparse/junction/symlink components; read handles deny concurrent file writers/deletion while scanning. Unix refuses symlinks and uses nonblocking/no-follow regular-file opening plus identity/time checks; its mountpoints can still be remote. Neither is an atomic snapshot or protection against arbitrary concurrent adversarial filesystem manipulation. Sync/cloud clients, file-dialog recent items, OS page cache and other software may independently retain or transfer data.
+- Use an authorised stable regular file in a **trusted local directory**. On Windows the tool rejects UNC/device paths, remote/unknown drives, alternate streams and reparse/junction/symlink components; read handles deny concurrent file writers/deletion while scanning. A filesystem that fails to supply a reliable handle change timestamp is refused; copy to a trusted local NTFS volume. Unix refuses symlinks and uses nonblocking/no-follow regular-file opening plus identity/time checks; its mountpoints can still be remote. Neither is an atomic snapshot or protection against arbitrary concurrent adversarial filesystem manipulation. Sync/cloud clients, file-dialog recent items, OS page cache and other software may independently retain or transfer data.
 - Receipts are staged beside a new destination, flushed, and published without replacement using a same-volume Win32 move or Unix hard-link creation. If the filesystem refuses this, the tool fails rather than overwrite. A forced process/OS crash may leave an identifiable `.logslice-…tmp` staging file (potentially containing opted-in text); inspect and remove only your own known abandoned staging file. Original file **content** is read-only; access-time/OS cache behavior is outside the tool's control.
 - Full verification means byte equality against a supplied copy with the recorded coordinates; it does **not** certify who produced the file, acquisition time, legal chain of custody or authenticity. Someone who can replace both source and receipt can create a new matching pair. Keep trusted receipts separately; even metadata-only receipts can fingerprint source information.
 
@@ -63,6 +68,6 @@ python scripts/check_v2.py target/release/logslice
 
 On Windows use the `.exe` suffix, run `scripts/build-desk.ps1` and `scripts/package.ps1`. The release build remaps compiler-embedded machine paths. The package supplies a SHA-256 sidecar; run `scripts/check_archive.py` on the ZIP to check CRC and common local path markers. This is not a general secret scanner. Portable EXEs are unsigned; do not bypass organisation endpoint controls. GitHub provenance, if available for a published artifact, identifies the generating workflow and does not provide Windows Authenticode signing.
 
-[RC validation](docs/VALIDATION.md) · [Scope and competitors](docs/RESEARCH.md) · [Receipt schema](docs/receipt-v2.schema.json) · [Security](SECURITY.md) · [Roadmap](docs/ROADMAP.md) · [Lock dependency inventory](docs/dependency-sbom.cdx.json).
+[Stable-scope and prior RC validation](docs/VALIDATION.md) · [Scope and competitors](docs/RESEARCH.md) · [Receipt schema](docs/receipt-v2.schema.json) · [Security](SECURITY.md) · [Roadmap](docs/ROADMAP.md) · [Lock dependency inventory](docs/dependency-sbom.cdx.json).
 
 MIT OR Apache-2.0. Third-party notices are bundled.

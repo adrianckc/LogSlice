@@ -113,9 +113,35 @@ fn validate_handle_path(f: &File) -> R<()> {
     }
     local_path(Path::new(&OsString::from_wide(&buf[..n])))
 }
+#[cfg(windows)]
+fn change_stamp(f: &File) -> R<(i64, i64, u32)> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_BASIC_INFO, FileBasicInfo, GetFileInformationByHandleEx,
+    };
+    let mut info: FILE_BASIC_INFO = unsafe { std::mem::zeroed() };
+    let ok = unsafe {
+        GetFileInformationByHandleEx(
+            f.as_raw_handle() as _,
+            FileBasicInfo,
+            (&mut info as *mut FILE_BASIC_INFO).cast(),
+            std::mem::size_of::<FILE_BASIC_INFO>() as u32,
+        )
+    };
+    if ok == 0 {
+        return Err(ioe(std::io::Error::last_os_error()));
+    }
+    if info.ChangeTime <= 0 {
+        return Err(
+            "filesystem did not supply a reliable change timestamp; use a stable local NTFS copy"
+                .into(),
+        );
+    }
+    Ok((info.CreationTime, info.ChangeTime, info.FileAttributes))
+}
 pub fn stamp(f: &File, m: &Metadata) -> R<String> {
     let mut h = Sha256::new();
-    h.update(b"logslice-local-file-stamp-1");
+    h.update(b"logslice-local-file-stamp-2");
     h.update(identity(f)?);
     h.update(m.len().to_le_bytes());
     let mt = m.modified().map_err(ioe)?;
@@ -126,6 +152,13 @@ pub fn stamp(f: &File, m: &Metadata) -> R<String> {
     h.update([sign]);
     h.update(span.as_secs().to_le_bytes());
     h.update(span.subsec_nanos().to_le_bytes());
+    #[cfg(windows)]
+    {
+        let (created, changed, attributes) = change_stamp(f)?;
+        h.update(created.to_le_bytes());
+        h.update(changed.to_le_bytes());
+        h.update(attributes.to_le_bytes());
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;

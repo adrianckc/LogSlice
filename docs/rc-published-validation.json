@@ -1,0 +1,20 @@
+{
+  "tag": "v1.0.0-rc.1",
+  "commit": "55ebd534842a7b5e2a6192fbee8a615501b981c4",
+  "public_sha256": "f23a2971fa49ba74262a9754597b9fe461dd95ebd9c2677190a1eef27e04958a",
+  "actual_redownload_verified": true,
+  "fresh_scratch_extracted_gui_smoke": true,
+  "exact_rc_receipt_verified_by_stable_and_python": true,
+  "native_picker_status": "attempt stopped at inaccessible GUI control; not verified",
+  "ci_run": "https://github.com/adrianckc/LogSlice/actions/runs/52914987532",
+  "linux_job": "https://github.com/adrianckc/LogSlice/actions/runs/52914987532/job/163821220870",
+  "linux_rc_rust_tests": 17,
+  "linux_rc_legacy_checks": 42,
+  "linux_rc_v2_checks": 86,
+  "linux_actual_link_tests": [
+    "symlink source refused",
+    "symlink parent refused",
+    "hardlink output alias refused"
+  ],
+  "linux_explicit_skips": []
+}
