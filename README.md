@@ -83,3 +83,7 @@ On Windows use the `.exe` suffix, run `scripts/build-desk.ps1` and `scripts/pack
 [Stable-scope and prior RC validation](docs/VALIDATION.md) · [Scope and competitors](docs/RESEARCH.md) · [Receipt schema](docs/receipt-v2.schema.json) · [Security](SECURITY.md) · [Roadmap](docs/ROADMAP.md) · [Lock dependency inventory](docs/dependency-sbom.cdx.json).
 
 MIT OR Apache-2.0. Third-party notices are bundled.
+
+## Help test the workflow
+
+Try the bundled synthetic example first. If you have feedback, [open a GitHub issue](https://github.com/adrianckc/LogSlice/issues/new) with the OS version, app version, expected and actual behavior, and whether the receipt verified. Describe timing for that task if useful. Please use only synthetic or sanitized fixtures; do not include real logs, full receipts, proprietary paths, credentials or private data. No external user pilot has yet been completed.
