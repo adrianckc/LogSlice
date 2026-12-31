@@ -1,5 +1,18 @@
 # v1.0.0 supported-scope validation
 
+## Published Stable follow-up: bounded search comparison (31 December 2026 HKT)
+
+The exact public v1.0.0 portable ZIP was checked against its SHA-256 sidecar
+(58d0eff5a064c8797c7d98ee8ab3ff320db21929626adf9e1816b5a116e8fb99).
+An independently extracted published CLI, native Windows findstr and PowerShell
+Select-String each returned all three expected line numbers on 128 MiB of
+deterministic ASCII synthetic input, in seven randomized warm-style trials each.
+LogSlice also passed full byte/line count, original offsets, source and disjoint
+range hashes, and independent receipt verification.
+[Method, limitations, raw measurements and reproduction](BENCHMARK-COMPARISON.md).
+This is not a cold-cache, production-log, ripgrep or GUI comparison. The RC
+large-file results below are historical and were not rerun.
+
 ## Stable delta (31 December 2026 HKT)
 
 Built from published RC commit `55ebd534842a7b5e2a6192fbee8a615501b981c4`. Actual RC tagged Windows ZIP SHA-256 `f23a2971fa49ba74262a9754597b9fe461dd95ebd9c2677190a1eef27e04958a` was independently downloaded/verified. Its extracted hidden WinForms smoke completed. An exact two-range RC receipt then verified with the Stable CLI and independent Python verifier. This is a clean scratch extraction, not an isolated clean OS.

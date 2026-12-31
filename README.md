@@ -1,12 +1,22 @@
-# LogSlice — local, independently verifiable evidence slices
+# LogSlice — large log viewer and verifiable evidence receipts
 
-**v1.0.0 · Stable supported scope · unsigned Windows EXEs** · Windows desktop + portable Rust CLI · [繁體中文](README.zh-HK.md)
+Search a large local text log, identify the exact original byte ranges, and share an independently verifiable receipt instead of copying the whole file.
 
-Find a relevant line in a large local log, review the exact bytes, then create a small receipt someone with the original file can independently verify. Default receipts contain **no log text, paths, names or search terms**. They describe the full source SHA-256 and precise original ranges. No account, background monitor, telemetry, external API or disk index.
+**[Download Windows x64 portable ZIP](https://github.com/adrianckc/LogSlice/releases/download/v1.0.0/LogSlice-1.0.0-windows-x64.zip)** · [Stable v1.0.0 release and SHA-256](https://github.com/adrianckc/LogSlice/releases/tag/v1.0.0) · [繁體中文](README.zh-HK.md)
+
+Windows portable desktop (.NET Framework 4.x) + Rust CLI. No account, telemetry, background monitor or external API. EXEs are unsigned; use the release checksum and follow your organisation's endpoint controls.
+
+- **Find:** bounded streaming literal/regex search with contextual lines and exact byte offsets.
+- **Review:** explicitly select one or more ranges and hash the whole source.
+- **Share & verify:** default JSON receipts omit log text, filenames, paths and search terms. A receiver with the original file can independently check the source hash and selected ranges.
 
 ![Off-screen native Windows form showing the synthetic example](docs/demo.png)
 
 *Actual nonactivating off-screen WinForms render at 96 DPI, with the displayed synthetic path shortened. No production inputs. [繁體中文／dark mode at simulated 150% layout](docs/demo-dark-zh-HK.png).*
+
+For a deterministic 128 MiB synthetic log, the published v1.0.0 CLI returned all three planted matching lines with a median 41.6 ms wall time and a maximum 4.8 MiB child peak working set (seven randomized warm-style trials on one Windows host). These are fixture-specific search results, not a storage or universal speed claim. [Reproduce and compare with Windows findstr and PowerShell](docs/BENCHMARK-COMPARISON.md).
+
+Verification means byte equality to the supplied source, not its origin, trustworthiness or legal chain of custody.
 
 ## Try it
 

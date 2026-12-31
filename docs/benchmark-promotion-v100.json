@@ -1,0 +1,205 @@
+{
+  "binary_asset_sha256_supplied": "58d0eff5a064c8797c7d98ee8ab3ff320db21929626adf9e1816b5a116e8fb99",
+  "binary_sha256": "ab8041c595fea0a9d65c3870c725714d2ab95723e7322a7c4cb9602ee4c61ff7",
+  "system": "Windows",
+  "arch": "AMD64",
+  "system_version": "10.0.26300",
+  "fixture_bytes": 134217728,
+  "lines": 131072,
+  "row_bytes": 1024,
+  "expected_matching_lines": [
+    37,
+    65537,
+    131061
+  ],
+  "mode": "full file, ASCII case-sensitive literal, all 3 matching line numbers; no context",
+  "fairness": "One matching line per occurrence; process startup, input scan and stdout included. LogSlice adds NDJSON/clipped preview/full scan metadata, exact byte coordinates and strict decoding; findstr and Select-String emit full matching lines. This is comparable user task, not identical parser/output or isolated engine throughput.",
+  "cache": "just generated file, one preflight each, then seeded shuffled warm-style repetitions; OS-managed, cold not tested",
+  "tools": {
+    "LogSlice": "logslice 1.0.0",
+    "Windows findstr": "Windows system findstr; OS build 10.0.26300",
+    "PowerShell Select-String": "7.7.0"
+  },
+  "search": {
+    "LogSlice": {
+      "trials": 7,
+      "median_seconds": 0.041568,
+      "min_seconds": 0.040177,
+      "max_seconds": 0.04401,
+      "max_child_peak_working_set_bytes": 5033984,
+      "raw_trials": [
+        {
+          "seconds": 0.040671,
+          "peak_working_set_bytes": 5001216,
+          "stdout_bytes": 1776
+        },
+        {
+          "seconds": 0.040177,
+          "peak_working_set_bytes": 5005312,
+          "stdout_bytes": 1776
+        },
+        {
+          "seconds": 0.041716,
+          "peak_working_set_bytes": 5013504,
+          "stdout_bytes": 1776
+        },
+        {
+          "seconds": 0.042146,
+          "peak_working_set_bytes": 5029888,
+          "stdout_bytes": 1776
+        },
+        {
+          "seconds": 0.041568,
+          "peak_working_set_bytes": 5033984,
+          "stdout_bytes": 1776
+        },
+        {
+          "seconds": 0.04401,
+          "peak_working_set_bytes": 5009408,
+          "stdout_bytes": 1776
+        },
+        {
+          "seconds": 0.041227,
+          "peak_working_set_bytes": 5029888,
+          "stdout_bytes": 1776
+        }
+      ]
+    },
+    "Windows findstr": {
+      "trials": 7,
+      "median_seconds": 0.146253,
+      "min_seconds": 0.140093,
+      "max_seconds": 0.148223,
+      "max_child_peak_working_set_bytes": 139870208,
+      "raw_trials": [
+        {
+          "seconds": 0.140093,
+          "peak_working_set_bytes": 139857920,
+          "stdout_bytes": 3088
+        },
+        {
+          "seconds": 0.141217,
+          "peak_working_set_bytes": 139862016,
+          "stdout_bytes": 3088
+        },
+        {
+          "seconds": 0.1423,
+          "peak_working_set_bytes": 139857920,
+          "stdout_bytes": 3088
+        },
+        {
+          "seconds": 0.14784,
+          "peak_working_set_bytes": 139870208,
+          "stdout_bytes": 3088
+        },
+        {
+          "seconds": 0.148223,
+          "peak_working_set_bytes": 139862016,
+          "stdout_bytes": 3088
+        },
+        {
+          "seconds": 0.147646,
+          "peak_working_set_bytes": 139862016,
+          "stdout_bytes": 3088
+        },
+        {
+          "seconds": 0.146253,
+          "peak_working_set_bytes": 139857920,
+          "stdout_bytes": 3088
+        }
+      ]
+    },
+    "PowerShell Select-String": {
+      "trials": 7,
+      "median_seconds": 0.559587,
+      "min_seconds": 0.546254,
+      "max_seconds": 0.572614,
+      "max_child_peak_working_set_bytes": 135364608,
+      "raw_trials": [
+        {
+          "seconds": 0.559587,
+          "peak_working_set_bytes": 135098368,
+          "stdout_bytes": 3091
+        },
+        {
+          "seconds": 0.552415,
+          "peak_working_set_bytes": 134885376,
+          "stdout_bytes": 3091
+        },
+        {
+          "seconds": 0.568432,
+          "peak_working_set_bytes": 135073792,
+          "stdout_bytes": 3091
+        },
+        {
+          "seconds": 0.560033,
+          "peak_working_set_bytes": 135282688,
+          "stdout_bytes": 3091
+        },
+        {
+          "seconds": 0.572614,
+          "peak_working_set_bytes": 135086080,
+          "stdout_bytes": 3091
+        },
+        {
+          "seconds": 0.54672,
+          "peak_working_set_bytes": 135364608,
+          "stdout_bytes": 3091
+        },
+        {
+          "seconds": 0.546254,
+          "peak_working_set_bytes": 135270400,
+          "stdout_bytes": 3091
+        }
+      ]
+    }
+  },
+  "scan_order": [
+    "PowerShell Select-String",
+    "PowerShell Select-String",
+    "LogSlice",
+    "Windows findstr",
+    "Windows findstr",
+    "LogSlice",
+    "Windows findstr",
+    "PowerShell Select-String",
+    "Windows findstr",
+    "LogSlice",
+    "LogSlice",
+    "PowerShell Select-String",
+    "LogSlice",
+    "Windows findstr",
+    "LogSlice",
+    "Windows findstr",
+    "Windows findstr",
+    "PowerShell Select-String",
+    "LogSlice",
+    "PowerShell Select-String",
+    "PowerShell Select-String"
+  ],
+  "receipt": {
+    "range_lines": [
+      37,
+      131061
+    ],
+    "bytes": 678,
+    "source_sha256": "f0c02978510a1373f41e877f4c982099d0a389db727b7a1d633daf4ea1826298",
+    "preview": {
+      "seconds": 0.083207,
+      "peak_working_set_bytes": 5009408
+    },
+    "seal": {
+      "seconds": 0.090369,
+      "peak_working_set_bytes": 5025792
+    },
+    "check": {
+      "seconds": 0.084299,
+      "peak_working_set_bytes": 5038080
+    },
+    "independent_python_check": {
+      "seconds": 0.255257,
+      "peak_working_set_bytes": 23375872
+    }
+  },
+  "validation": "Every matching-line comparison checked; LogSlice additionally checked complete counts, exact byte offsets, full SHA-256 and disjoint range SHA-256 with independent Python; receipt no original text or source filename; no GUI/pilot timing."
+}

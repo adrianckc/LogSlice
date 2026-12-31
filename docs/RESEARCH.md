@@ -4,6 +4,7 @@ Research cutoff: 31 December 2026 (Asia/Hong_Kong). Upstream descriptions are fa
 
 | Existing tool | Documented strengths | When to use it instead |
 |---|---|---|
+| [Windows findstr](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/findstr) / [PowerShell Select-String](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/select-string) | Standard Windows command-line and PowerShell line searches; PowerShell exposes structured matching objects | Quick local searches and existing scripts without new tooling |
 | [klogg](https://klogg.filimonov.dev/) | Large-file GUI search, regex, matched context and follow/reload | Everyday interactive browsing and changing logs |
 | [ripgrep](https://github.com/BurntSushi/ripgrep) | Fast portable literal/regex search, command-line scripting, JSON, byte offsets and compression input | Multi-file search, terminal workflows, flexible matching |
 | [lnav](https://docs.lnav.org/en/stable/usage.html), [commands](https://docs.lnav.org/en/stable/commands.html) | Log formats, time ordering, SQL analysis, exports of marked/raw/anonymized views | Structured multi-source analysis |
@@ -14,3 +15,5 @@ Research cutoff: 31 December 2026 (Asia/Hong_Kong). Upstream descriptions are fa
 **SentinelTrace boundary:** leave acquisition, source correlation, investigation timeline, and incident findings to SentinelTrace. A LogSlice receipt may be a portable evidence input; it must not be represented as a verified attribution or case closure. Avoid adding continuous tail, compressed archive extraction, parsers, accounts, AI APIs, central storage or arbitrary third-party plugins merely to match competitors.
 
 **Pilot gate:** ask consenting analysts to locate a synthetic error and transfer independently verifiable selected evidence, using existing tools versus LogSlice. Measure time, successful independent verification, unwanted disclosure and user errors; no completed pilot or demand claim in this RC.
+
+**Measured follow-up (31 December 2026 HKT):** [published v1.0.0 comparison](BENCHMARK-COMPARISON.md) with native Windows findstr and PowerShell Select-String on one 128 MiB sparse ASCII fixture. Other tools remain documentation-only comparisons (ripgrep not available on PATH; GNU grep invocation refused by this executor; no installation). The comparison measures an equivalent user-level matching-line task, not identical parser/output or GUI workflows. No claim that LogSlice is generally faster or unique.
