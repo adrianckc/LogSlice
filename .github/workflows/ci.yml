@@ -1,0 +1,44 @@
+name: Verify Preview
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    env:
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Select stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: cargo +stable fmt --all -- --check
+      - run: cargo +stable clippy --all-targets --locked -- -D warnings
+      - run: cargo +stable test --locked
+      - run: rustup run stable python scripts/build_release.py
+      - name: Independent end-to-end oracle (Linux)
+        if: runner.os == 'Linux'
+        run: python3 scripts/check.py target/release/logslice
+      - name: Independent oracle, GUI smoke and archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python scripts/check.py target/release/logslice.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/build-desk.ps1
+          $dir = New-Item -ItemType Directory -Path "target/smoke"
+          $p = Start-Process ./target/release/LogSliceDesk.exe -ArgumentList '--smoke','target/smoke' -PassThru -Wait -WindowStyle Hidden
+          if ($p.ExitCode -ne 0) { throw "GUI smoke failed" }
+          ./scripts/package.ps1
+          python scripts/check_archive.py dist/LogSlice-0.1.0-windows-x64.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash dist/*.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-Content dist/*.sha256 -Raw).Split(' ')[0] -ne $hash) { throw "ZIP digest mismatch" }

@@ -1,0 +1,5 @@
+08:03:00 INFO synthetic job started
+08:03:01 INFO opening mock batch 4
+08:03:02 WARN synthetic queue threshold reached
+08:03:03 INFO retry scheduled
+08:03:04 INFO synthetic job complete

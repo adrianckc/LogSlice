@@ -1,0 +1,52 @@
+{
+  "receipt_workflow": [
+    {
+      "operation": "view",
+      "seconds": 0.11609,
+      "process_peak_working_set_bytes": 4698112
+    },
+    {
+      "operation": "export",
+      "seconds": 0.58179,
+      "process_peak_working_set_bytes": 4714496
+    },
+    {
+      "operation": "verify",
+      "seconds": 0.58526,
+      "process_peak_working_set_bytes": 4722688
+    }
+  ],
+  "receipt_bytes": 340,
+  "whole_sha256": "db455ee96b275772d13a10b9f4b5d516a0da6899c4732f20528c907ec834326d",
+  "selected_sha256": "f4c33da461e4b365b44a2bc51fbbc795190a0aa043a6c1b6fa6ba9f2b61560ec",
+  "system": "Windows",
+  "arch": "AMD64",
+  "fixture_bytes": 1073741824,
+  "lines": 1048576,
+  "line_bytes": 1024,
+  "expected_matches": [
+    37,
+    524289,
+    1048565
+  ],
+  "validation": "exact line/start/end plus complete byte count; all trials passed",
+  "operation": "single file literal search, full scan, zero context; JSON output included; child only",
+  "cache": "OS-managed, just-written synthetic file; no cold-cache or storage throughput claim",
+  "runs": [
+    {
+      "trial": 1,
+      "seconds": 0.314,
+      "process_peak_working_set_bytes": 4706304
+    },
+    {
+      "trial": 2,
+      "seconds": 0.22306,
+      "process_peak_working_set_bytes": 4710400
+    },
+    {
+      "trial": 3,
+      "seconds": 0.24541,
+      "process_peak_working_set_bytes": 4702208
+    }
+  ]
+}
