@@ -23,7 +23,9 @@ $smoke=Join-Path $extract 'smoke'
 $null=New-Item -ItemType Directory -Path $smoke
 $p=Start-Process (Join-Path $extract 'LogSliceDesk.exe') -ArgumentList '--smoke','smoke' -WorkingDirectory $extract -PassThru -Wait -WindowStyle Hidden
 if($p.ExitCode -ne 0){throw "Extracted GUI smoke failed (exit $($p.ExitCode))"}
-if(Test-Path -LiteralPath (Join-Path $smoke 'metrics.json')){Get-Content -LiteralPath (Join-Path $smoke 'metrics.json')}
+$themeMetrics=Get-Content -LiteralPath (Join-Path $smoke 'metrics.json') -Raw | ConvertFrom-Json
+if(!$themeMetrics.disabled_dark_checkbox_native_bitmap_checked -or !$themeMetrics.light_and_high_contrast_paint_policy_checked){throw 'Dark checkbox native bitmap / paint policy gate not verified'}
+$themeMetrics | ConvertTo-Json -Depth 5
 # Exercise the actual opt-in GUI and matching extracted CLI via synthetic input.
 $sessionSmoke=Join-Path $extract 'session-smoke'
 $null=New-Item -ItemType Directory -Path $sessionSmoke

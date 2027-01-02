@@ -2,7 +2,7 @@
 
 Search a large local text log, identify the exact original byte ranges, and share an independently verifiable receipt instead of copying the whole file.
 
-**[Download Windows x64 portable ZIP](https://github.com/adrianckc/LogSlice/releases/download/v1.0.0/LogSlice-1.0.0-windows-x64.zip)** · [Stable v1.0.0 release and SHA-256](https://github.com/adrianckc/LogSlice/releases/tag/v1.0.0) · [繁體中文](README.zh-HK.md)
+**[Latest stable Windows x64 portable ZIP and SHA-256](https://github.com/adrianckc/LogSlice/releases/latest)** · [Previous v1.0.0 stable](https://github.com/adrianckc/LogSlice/releases/tag/v1.0.0) · [繁體中文](README.zh-HK.md)
 
 [Watch the 30-second demo](docs/promotion-demo-v100.mp4) | Actual offscreen v1.0.0 UI states, synthetic data, English on-screen captions (silent).
 
@@ -38,11 +38,11 @@ Verification means byte equality to the supplied source, not its origin, trustwo
 | Ctrl+Shift+V | Verify receipt |
 | Esc | Cancel active read (when permitted) |
 
-The Windows UI displays 50 hits per page plus one surrounding line. Previously visited pages (up to six) are kept only in memory, and rechecked using file identity, size, modification and change timestamps before reuse (Windows also includes creation time and file attributes). Restoring the ordinary modification time after a same-size edit does not preserve the tested metadata stamp. This remains a fast metadata guard, **not** a cryptographic source check. New pages scan the source from the beginning; the complete pass counts all matching lines exactly. No stored checkpoint index or constant-time random line jump is claimed. Before exporting, the complete source bytes are independently hashed regardless of any cache.
+The Windows UI displays 50 hits per page plus one surrounding line. Previously visited pages (up to six) are kept only in memory, and rechecked using file identity, size, modification and change timestamps before reuse (Windows also includes creation time and file attributes). Restoring the ordinary modification time after a same-size edit does not preserve the tested metadata stamp. This remains a fast metadata guard, **not** a cryptographic source check. By default, new pages scan the source from the beginning; the complete pass counts all matching lines exactly. Optional in-memory checkpoints are described below; no stored index or constant-time random line jump is claimed. Before exporting, the complete source bytes are independently hashed regardless of any cache.
 
-### Independent experimental branch
+### v1.1.0 scope: optional fast paging
 
-This branch adds a local-only **Fast pages (experimental)** checkbox, off by default. Stable release links above are unchanged. When explicitly enabled, the first search fully validates the source, and later pages use bounded in-memory checkpoints and an identity-verified six-page FIFO. An indexed result is displayed only after validation; no on-disk index, added telemetry or change to whole-source receipt hashing. See [candidate validation and matching package instructions](docs/GUI-SESSION-ITERATION2.md); no new stable release is implied.
+**Fast pages (experimental)** is local-only and off by default. When explicitly enabled, the first search fully validates the source, and later pages use bounded in-memory checkpoints and an identity-verified six-page FIFO. An indexed result is displayed only after validation; no on-disk index, added telemetry or change to whole-source receipt hashing. The v1.1.0 dark disabled checkbox label has improved contrast while enabled, light and high-contrast controls retain native drawing. See [independent historical candidate measurements](docs/GUI-SESSION-ITERATION2.md) and [release scope](docs/RELEASE.md). Use the latest actual GitHub Release for the stable package; CI artifacts alone do not constitute a release.
 
 ## CLI
 

@@ -1,3 +1,7 @@
+# v1.1.0 verification scope
+
+The opt-in candidate's independent historical synthetic performance and failure evidence are retained in [GUI iteration 2](GUI-SESSION-ITERATION2.md). The exact v1.1.0 candidate/main Windows and Linux CI must run the same Rust, CLI, session protocol, archived package, native hidden GUI and lifecycle checks. The new smoke renders disabled dark English and Traditional Chinese checkbox labels in actual WinForms bitmaps and checks light/enabled/high-contrast paint policy. Physical high-contrast and screen-reader testing are not implied. The package and executable versions must all be 1.1.0. The actual successful CI and attestation are specific to the tested commit and are not claimed by this document alone.
+
 # v1.0.0 supported-scope validation
 
 ## Published Stable follow-up: bounded search comparison (31 December 2026 HKT)

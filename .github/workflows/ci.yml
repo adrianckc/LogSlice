@@ -40,7 +40,7 @@ jobs:
           $zip = (Get-ChildItem dist/*.zip).FullName
           ./scripts/test-package.ps1 -Archive $zip -ExtractDirectory (Join-Path (Get-Location) 'target/portable-test')
   candidate-package:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/logslice-v1-stable' || github.ref == 'refs/heads/candidate/yy-gui-session-20270102')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/logslice-v1-stable' || github.ref == 'refs/heads/candidate/yy-gui-session-20270102' || github.ref == 'refs/heads/candidate/yy-v1.1.0-20270102')
     needs: test
     runs-on: windows-latest
     timeout-minutes: 20

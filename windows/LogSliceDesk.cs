@@ -18,7 +18,7 @@ internal sealed class Desk : Form {
     readonly TextBox path=new TextBox(), query=new TextBox(), selection=new TextBox(), reviewed=new TextBox();
     readonly Label state=new Label(), pageLabel=new Label(), sourceLabel=new Label(), brand=new Label(), rangePrompt=new Label();
     readonly Button browse=new ContrastButton(), find=new ContrastButton(), previous=new ContrastButton(), next=new ContrastButton(), chooseRows=new ContrastButton(), preview=new ContrastButton(), save=new ContrastButton(), check=new ContrastButton(), cancel=new ContrastButton();
-    readonly CheckBox regex=new CheckBox(), ignoreCase=new CheckBox(), include=new CheckBox(), fastPages=new CheckBox();
+    readonly CheckBox regex=new ContrastCheckBox(), ignoreCase=new ContrastCheckBox(), include=new ContrastCheckBox(), fastPages=new ContrastCheckBox();
     readonly Button language=new ContrastButton(), theme=new ContrastButton();bool zh,dark;
     readonly ProgressBar progress=new ProgressBar();
     readonly DataGridView grid=new DataGridView();
@@ -32,6 +32,24 @@ internal sealed class Desk : Form {
                 using(var border=new Pen(Color.FromArgb(100,123,151)))e.Graphics.DrawRectangle(border,0,0,Math.Max(0,Width-1),Math.Max(0,Height-1));
                 TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Color.FromArgb(175,190,209),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
             }
+        }
+    }
+    // The native disabled label can be nearly black on the dark palette. Keep
+    // the native glyph and behavior; only paint the disabled dark label ourselves.
+    sealed class ContrastCheckBox:CheckBox {
+        public bool DarkMode;
+        public static readonly Color DisabledText=Color.FromArgb(175,190,209);
+        public static bool UseDarkDisabledPaint(bool darkMode,bool enabled,bool highContrast){return darkMode&&!enabled&&!highContrast;}
+        protected override void OnPaint(PaintEventArgs e){
+            if(!UseDarkDisabledPaint(DarkMode,Enabled,SystemInformation.HighContrast)){base.OnPaint(e);return;}
+            using(var fill=new SolidBrush(BackColor))e.Graphics.FillRectangle(fill,ClientRectangle);
+            var state=Checked?System.Windows.Forms.VisualStyles.CheckBoxState.CheckedDisabled:System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedDisabled;
+            Size glyph=CheckBoxRenderer.GetGlyphSize(e.Graphics,state);
+            int x=Padding.Left+1,y=Math.Max(0,(Height-glyph.Height)/2);
+            CheckBoxRenderer.DrawCheckBox(e.Graphics,new Point(x,y),state);
+            int left=x+glyph.Width+Math.Max(3,glyph.Width/4);
+            var text=new Rectangle(left,0,Math.Max(0,Width-left-Padding.Right),Height);
+            TextRenderer.DrawText(e.Graphics,Text,Font,text,DisabledText,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
         }
     }
     sealed class Page {public List<Dictionary<string,object>> Rows;public long Total;public bool More;public string Label,SourceLabel;}
@@ -164,7 +182,7 @@ internal sealed class Desk : Form {
             var b=(Button)c;b.UseVisualStyleBackColor=!Night;b.FlatStyle=Night?FlatStyle.Flat:FlatStyle.Standard;
             b.BackColor=Night?Color.FromArgb(39,52,70):SystemColors.Control;
             b.FlatAppearance.BorderColor=Night?Color.FromArgb(100,123,151):SystemColors.ControlDark;var cb=b as ContrastButton;if(cb!=null){cb.DarkMode=Night;cb.Invalidate();}
-        }else if(c is CheckBox){((CheckBox)c).UseVisualStyleBackColor=!Night;}
+        }else if(c is CheckBox){((CheckBox)c).UseVisualStyleBackColor=!Night;var cb=c as ContrastCheckBox;if(cb!=null){cb.DarkMode=Night;cb.Invalidate();}}
         foreach(Control child in c.Controls)PaintTheme(child);
     }
     void ApplyTheme(){
@@ -419,6 +437,20 @@ internal sealed class Desk : Form {
         while(busy&&elapsed.Elapsed<TimeSpan.FromSeconds(15))await Task.Delay(5);
         if(busy)throw new Exception("keyboard operation did not finish");
     }
+    void AssertDisabledDarkLabel(ContrastCheckBox control){
+        if(SystemInformation.HighContrast)return;
+        if(control.Enabled||!control.DarkMode)throw new Exception("disabled dark label test setup");
+        control.CreateControl();
+        using(var image=new Bitmap(control.Width,control.Height)){
+            control.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
+            int visiblePixels=0;int left=Math.Min(image.Width-1,Math.Max(20,image.Width/5));
+            for(int y=0;y<image.Height;y++)for(int x=left;x<image.Width;x++){
+                Color c=image.GetPixel(x,y);
+                if(c.R>=145&&c.G>=155&&c.B>=165&&c.B>=c.R+12)visiblePixels++;
+            }
+            if(visiblePixels<12)throw new Exception("dark disabled checkbox label unreadable: "+control.Text);
+        }
+    }
     public async Task Smoke(string folder){
         string input=Path.Combine(folder,"本機 smoke & test.log"), receipt=Path.Combine(folder,"receipt.json"), exact=Path.Combine(folder,"exact.json");
         if(File.Exists(input)||File.Exists(receipt)||File.Exists(exact))throw new IOException("Use empty smoke directory.");
@@ -448,7 +480,11 @@ internal sealed class Desk : Form {
         zh=true;dark=true;ApplyLanguage();ApplyTheme();ResetPage();
         if(!browse.Text.Contains("選擇")||!grid.Columns[0].HeaderText.Contains("行")||!selection.AccessibleName.Contains("範圍"))throw new Exception("zh-HK labels");
         if(!SystemInformation.HighContrast&&grid.DefaultCellStyle.BackColor==SystemColors.Window)throw new Exception("dark palette did not apply");
-        zh=false;dark=false;ApplyLanguage();ApplyTheme();ResetPage();
+        if(!ContrastCheckBox.UseDarkDisabledPaint(true,false,false)||ContrastCheckBox.UseDarkDisabledPaint(true,false,true)||ContrastCheckBox.UseDarkDisabledPaint(true,true,false)||ContrastCheckBox.UseDarkDisabledPaint(false,false,false))throw new Exception("checkbox paint mode selection");
+        RefreshButtons();AssertDisabledDarkLabel((ContrastCheckBox)include);
+        zh=false;ApplyLanguage();AssertDisabledDarkLabel((ContrastCheckBox)include);
+        dark=false;ApplyTheme();ResetPage();
+        if(((ContrastCheckBox)include).DarkMode)throw new Exception("light checkbox painting not restored");
         // Real GUI cancellation, using only an owned synthetic file. Stop the
         // actual child, clear provisional rows and ensure no completion label.
         string cancelledFile=Path.Combine(folder,"cancel-fixture.log");
@@ -463,7 +499,7 @@ internal sealed class Desk : Form {
             double cancelledMs=sw.Elapsed.TotalMilliseconds;
             long parent=Process.GetCurrentProcess().PeakWorkingSet64;
             if(measuredChildren<8||maxChildPeak==0)throw new Exception("child memory measure unavailable");
-            File.WriteAllText(Path.Combine(folder,"metrics.json"),json.Serialize(new{keyboard_handler_dispatch_passed=true,cache_restored_mtime_invalidation_passed=true,accessible_action_names_and_tab_stops=true,bilingual_and_dark_palette_checks=true,cached_previous_ms=prevMs,cached_next_ms=nextMs,cancel_ms=cancelledMs,parent_peak_working_set_bytes=parent,maximum_measured_child_peak_working_set_bytes=maxChildPeak,measured_children=measuredChildren,combined_individual_peaks_upper_bound_bytes=parent+maxChildPeak}));
+            File.WriteAllText(Path.Combine(folder,"metrics.json"),json.Serialize(new{keyboard_handler_dispatch_passed=true,cache_restored_mtime_invalidation_passed=true,accessible_action_names_and_tab_stops=true,bilingual_and_dark_palette_checks=true,disabled_dark_checkbox_native_bitmap_checked=!SystemInformation.HighContrast,light_and_high_contrast_paint_policy_checked=true,cached_previous_ms=prevMs,cached_next_ms=nextMs,cancel_ms=cancelledMs,parent_peak_working_set_bytes=parent,maximum_measured_child_peak_working_set_bytes=maxChildPeak,measured_children=measuredChildren,combined_individual_peaks_upper_bound_bytes=parent+maxChildPeak}));
         }finally{if(File.Exists(cancelledFile))File.Delete(cancelledFile);}
 
     }
