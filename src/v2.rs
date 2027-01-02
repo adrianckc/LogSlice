@@ -399,6 +399,19 @@ impl ScanSession {
         })
     }
 
+    pub fn verify_source(&self) -> R<String> {
+        let (file, meta) = checked_regular(&self.path)?;
+        let original = stamp(&file, &meta)?;
+        let l = Lines::new(file)?;
+        if original != self.stamp || meta.len() != self.size || l.encoding != self.encoding {
+            return Err(
+                "source changed since session scan; begin a new scan on a stable copy".into(),
+            );
+        }
+        stable(&self.path, l.rd.get_ref(), &meta, &original)?;
+        Ok(original)
+    }
+
     pub fn page(&self, skip: u64, emit: &mut Emit) -> R<()> {
         let op = ScanOptions { skip, ..self.op };
         scan_inner(&self.path, &self.query, op, Some(self), None, emit).map(|_| ())

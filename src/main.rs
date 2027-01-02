@@ -82,6 +82,17 @@ struct SessionQuery {
 struct SessionPage {
     skip: u64,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SessionVerify {
+    verify: bool,
+}
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SessionRequest {
+    Page(SessionPage),
+    Verify(SessionVerify),
+}
 fn session_line<T: serde::de::DeserializeOwned>(rd: &mut impl BufRead) -> R<Option<T>> {
     const MAX: u64 = 32 * 1024;
     let mut b = Vec::new();
@@ -182,8 +193,16 @@ fn run(args: &[OsString]) -> R<()> {
             if cmd == "scan-session-stdin" {
                 let mut emit = progress(true);
                 let index = v2::ScanSession::first(p, &q, op, &mut emit)?;
-                while let Some(page) = session_line::<SessionPage>(&mut session_input)? {
-                    index.page(page.skip, &mut emit)?;
+                while let Some(request) = session_line::<SessionRequest>(&mut session_input)? {
+                    match request {
+                        SessionRequest::Page(page) => index.page(page.skip, &mut emit)?,
+                        SessionRequest::Verify(v) if v.verify => {
+                            emit(
+                                json!({"event": "verified", "source_stamp": index.verify_source()?}),
+                            )?;
+                        }
+                        _ => return Err("invalid session verification request".into()),
+                    }
                 }
                 Ok(())
             } else {
