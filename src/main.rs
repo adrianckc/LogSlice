@@ -1,10 +1,10 @@
 use logslice::{R, export, search, v2, verify, view};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     env,
     ffi::{OsStr, OsString},
-    io::{self, Read, Write},
+    io::{self, BufRead, Read, Write},
     path::Path,
     process::ExitCode,
 };
@@ -12,6 +12,7 @@ use std::{
 const HELP: &str = "LogSlice | local, bounded single-file evidence viewer
   logslice scan FILE LITERAL [--skip 0] [--take 50] [--context 1] [--regex] [--ignore-case]
   logslice scan-stdin FILE [options]   (exact query on stdin; no trailing newline)
+  logslice scan-session-stdin FILE [options]   (experimental, JSON query then skip messages on stdin)
   logslice preview-ranges FILE 2-4,10,20-22 [--events]
   logslice seal FILE 2-4,10,20-22 REVIEW_TOKEN NEW.json [--include-text] [--events]
   logslice check FILE RECEIPT.json [--events]
@@ -71,6 +72,33 @@ fn stdin_query() -> R<String> {
         .map_err(|e| e.to_string())?;
     String::from_utf8(b).map_err(|_| "stdin query must be UTF-8".into())
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SessionQuery {
+    query: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SessionPage {
+    skip: u64,
+}
+fn session_line<T: serde::de::DeserializeOwned>(rd: &mut impl BufRead) -> R<Option<T>> {
+    const MAX: u64 = 32 * 1024;
+    let mut b = Vec::new();
+    let n = rd
+        .take(MAX + 1)
+        .read_until(b'\n', &mut b)
+        .map_err(|e| e.to_string())?;
+    if n == 0 {
+        return Ok(None);
+    }
+    if n as u64 > MAX || b.last() != Some(&b'\n') {
+        return Err("session request must be a bounded newline-terminated JSON message".into());
+    }
+    serde_json::from_slice(&b)
+        .map(Some)
+        .map_err(|_| "invalid session JSON request".into())
+}
 fn progress(events: bool) -> impl FnMut(Value) -> R<()> {
     move |v| if events { print_json(&v, true) } else { Ok(()) }
 }
@@ -97,11 +125,26 @@ fn run(args: &[OsString]) -> R<()> {
     }
     let p = Path::new(args.get(1).ok_or("missing source path; use --help")?);
     match cmd {
-        "scan" | "scan-stdin" => {
+        "scan" | "scan-stdin" | "scan-session-stdin" => {
+            let mut session_input = io::stdin().lock();
             let (q, mut i) = if cmd == "scan" {
                 (string(args.get(2).ok_or("missing literal")?)?.to_owned(), 3)
+            } else if cmd == "scan-session-stdin" {
+                let q: SessionQuery =
+                    session_line(&mut session_input)?.ok_or("missing session query")?;
+                (q.query, 2)
             } else {
-                (stdin_query()?, 2)
+                // Preserve old EOF-delimited query protocol.
+                let mut bytes = Vec::new();
+                session_input
+                    .by_ref()
+                    .take(4097)
+                    .read_to_end(&mut bytes)
+                    .map_err(|e| e.to_string())?;
+                (
+                    String::from_utf8(bytes).map_err(|_| "stdin query must be UTF-8")?,
+                    2,
+                )
             };
             let mut op = v2::ScanOptions {
                 skip: 0,
@@ -136,7 +179,16 @@ fn run(args: &[OsString]) -> R<()> {
                     _ => return Err("unknown scan option".into()),
                 }
             }
-            v2::scan(p, &q, op, &mut progress(true))
+            if cmd == "scan-session-stdin" {
+                let mut emit = progress(true);
+                let index = v2::ScanSession::first(p, &q, op, &mut emit)?;
+                while let Some(page) = session_line::<SessionPage>(&mut session_input)? {
+                    index.page(page.skip, &mut emit)?;
+                }
+                Ok(())
+            } else {
+                v2::scan(p, &q, op, &mut progress(true))
+            }
         }
         "preview-ranges" if args.len() == 3 || (args.len() == 4 && args[3] == "--events") => {
             let events = args.len() == 4;

@@ -9,8 +9,8 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::VecDeque,
     fs::File,
-    io::{BufRead, BufReader, Read},
-    path::Path,
+    io::{BufRead, BufReader, Read, Seek, SeekFrom},
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 
@@ -106,6 +106,16 @@ impl Lines {
             end: 0,
             encoding,
         })
+    }
+    fn seek_checkpoint(&mut self, checkpoint: Checkpoint) -> R<()> {
+        self.rd
+            .seek(SeekFrom::Start(checkpoint.offset))
+            .map_err(ioe)?;
+        self.raw.clear();
+        self.text.clear();
+        self.line = checkpoint.line;
+        self.end = checkpoint.offset;
+        Ok(())
     }
     fn next(&mut self) -> R<bool> {
         self.raw.clear();
@@ -346,7 +356,67 @@ pub struct ScanOptions {
     pub ignore_case: bool,
 }
 type Emit<'a> = dyn FnMut(Value) -> R<()> + 'a;
+const CHECKPOINT_INTERVAL: u64 = 8 << 20;
+const CHECKPOINT_CAP: usize = 65_536;
+
+#[derive(Clone, Copy, Default)]
+struct Checkpoint {
+    offset: u64,  // exact next raw line boundary
+    line: u64,    // preceding complete lines
+    matched: u64, // preceding matching lines
+}
+
+/// Experimental session-only index. Never serialized; queries cannot change in a session.
+/// Source metadata identity is rechecked before/after every page, as in cached GUI pages.
+/// Receipts still independently hash the complete source.
+pub struct ScanSession {
+    path: PathBuf,
+    query: String,
+    op: ScanOptions,
+    stamp: String,
+    size: u64,
+    encoding: Encoding,
+    lines: u64,
+    hits: u64,
+    checkpoints: Vec<Checkpoint>,
+}
+
+impl ScanSession {
+    pub fn first(path: &Path, q: &str, op: ScanOptions, emit: &mut Emit) -> R<Self> {
+        let mut checkpoints = vec![Checkpoint::default()];
+        let (stamp, size, encoding, lines, hits) =
+            scan_inner(path, q, op, None, Some(&mut checkpoints), emit)?;
+        Ok(Self {
+            path: path.to_owned(),
+            query: q.to_owned(),
+            op,
+            stamp,
+            size,
+            encoding,
+            lines,
+            hits,
+            checkpoints,
+        })
+    }
+
+    pub fn page(&self, skip: u64, emit: &mut Emit) -> R<()> {
+        let op = ScanOptions { skip, ..self.op };
+        scan_inner(&self.path, &self.query, op, Some(self), None, emit).map(|_| ())
+    }
+}
+
 pub fn scan(path: &Path, q: &str, op: ScanOptions, emit: &mut Emit) -> R<()> {
+    scan_inner(path, q, op, None, None, emit).map(|_| ())
+}
+
+fn scan_inner(
+    path: &Path,
+    q: &str,
+    op: ScanOptions,
+    session: Option<&ScanSession>,
+    mut checkpoints: Option<&mut Vec<Checkpoint>>,
+    emit: &mut Emit,
+) -> R<(String, u64, Encoding, u64, u64)> {
     if !(1..=200).contains(&op.take) || op.context > 5 || op.skip.checked_add(op.take).is_none() {
         return Err("page size 1..200; context 0..5; bounded hit offset".into());
     }
@@ -354,17 +424,50 @@ pub fn scan(path: &Path, q: &str, op: ScanOptions, emit: &mut Emit) -> R<()> {
     let (file, meta) = checked_regular(path)?;
     let original = stamp(&file, &meta)?;
     let mut l = Lines::new(file)?;
+    let mut start = Checkpoint::default();
+    if let Some(index) = session {
+        if original != index.stamp || meta.len() != index.size || l.encoding != index.encoding {
+            return Err(
+                "source changed since session scan; begin a new scan on a stable copy".into(),
+            );
+        }
+        // Go back one checkpoint to retain at least context=5 preceding raw lines:
+        // distinct checkpoints are >=8MiB apart, and a raw line is <=1MiB.
+        let upper = index.checkpoints.partition_point(|c| c.matched <= op.skip);
+        start = index.checkpoints[upper.saturating_sub(2)];
+        l.seek_checkpoint(start)?;
+    }
     emit(
         json!({"event":"begin","source_stamp":original,"source_bytes":meta.len(),"encoding":l.encoding}),
     )?;
     let mut last_time = Instant::now();
     let mut next_progress = 8u64 << 20;
     let mut prev: VecDeque<ContextRow> = VecDeque::new();
-    let (mut matched, mut returned, mut last_out, mut through) = (0u64, 0u64, 0u64, 0u64);
-    while l.next()? {
+    let (mut matched, mut returned, mut last_out, mut through) = (start.matched, 0u64, 0u64, 0u64);
+    let mut next_checkpoint = if checkpoints.is_some() {
+        CHECKPOINT_INTERVAL
+    } else {
+        u64::MAX
+    };
+    let need_page = session.is_none_or(|index| op.skip < index.hits);
+    while need_page && l.next()? {
         let hit = needle.hit(l.content());
         if hit.is_some() {
             matched += 1
+        }
+        if l.end >= next_checkpoint {
+            if let Some(points) = checkpoints.as_mut() {
+                // Fixed memory ceiling. Once exhausted, retain earlier checkpoints and
+                // stream from the nearest retained checkpoint, never drop correctness.
+                if points.len() < CHECKPOINT_CAP {
+                    points.push(Checkpoint {
+                        offset: l.end,
+                        line: l.line,
+                        matched,
+                    });
+                }
+            }
+            next_checkpoint = l.end.saturating_add(CHECKPOINT_INTERVAL);
         }
         let selected = hit.is_some() && matched > op.skip && matched <= op.skip + op.take;
         if selected {
@@ -388,8 +491,15 @@ pub fn scan(path: &Path, q: &str, op: ScanOptions, emit: &mut Emit) -> R<()> {
             };
             prev.push_back(ContextRow::new(&l, hit, reused));
         }
-        // Bounded events; scan finishes the complete file for an exact hit count.
-        if l.line & 255 == 0 || l.end >= next_progress {
+        if let Some(index) = session {
+            // All remaining lines were fully validated and counted during the first pass.
+            // Do not imply a full reread in progress events. Metadata is checked again below.
+            if returned == op.take.min(index.hits.saturating_sub(op.skip)) && l.line >= through {
+                break;
+            }
+        }
+        // Bounded events; the first scan finishes all lines for an exact count.
+        if session.is_none() && (l.line & 255 == 0 || l.end >= next_progress) {
             next_progress = l.end.saturating_add(8u64 << 20);
             if last_time.elapsed() >= Duration::from_millis(150) {
                 emit(
@@ -400,13 +510,21 @@ pub fn scan(path: &Path, q: &str, op: ScanOptions, emit: &mut Emit) -> R<()> {
         }
     }
     stable(path, l.rd.get_ref(), &meta, &original)?;
-    if l.end != meta.len() {
-        return Err("incomplete scan (source length changed)".into());
-    }
+    let (bytes, lines, hits) = if let Some(index) = session {
+        if returned != op.take.min(index.hits.saturating_sub(op.skip)) {
+            return Err("session index no longer matches source; begin a new scan".into());
+        }
+        (index.size, index.lines, index.hits)
+    } else {
+        if l.end != meta.len() {
+            return Err("incomplete scan (source length changed)".into());
+        }
+        (l.end, l.line, matched)
+    };
     emit(
-        json!({"event":"end","scan_complete":true,"source_stamp":original,"encoding":l.encoding,"bytes_scanned":l.end,"source_bytes":meta.len(),"lines_scanned":l.line,"total_hits":matched,"page_hits":returned,"skip":op.skip,"has_more":matched>op.skip+op.take}),
+        json!({"event":"end","scan_complete":true,"source_stamp":original,"encoding":l.encoding,"bytes_scanned":bytes,"source_bytes":meta.len(),"lines_scanned":lines,"total_hits":hits,"page_hits":returned,"skip":op.skip,"has_more":hits>op.skip+op.take}),
     )?;
-    Ok(())
+    Ok((original, bytes, l.encoding, lines, hits))
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
