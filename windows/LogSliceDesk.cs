@@ -18,7 +18,7 @@ internal sealed class Desk : Form {
     readonly TextBox path=new TextBox(), query=new TextBox(), selection=new TextBox(), reviewed=new TextBox();
     readonly Label state=new Label(), pageLabel=new Label(), sourceLabel=new Label(), brand=new Label(), rangePrompt=new Label();
     readonly Button browse=new ContrastButton(), find=new ContrastButton(), previous=new ContrastButton(), next=new ContrastButton(), chooseRows=new ContrastButton(), preview=new ContrastButton(), save=new ContrastButton(), check=new ContrastButton(), cancel=new ContrastButton();
-    readonly CheckBox regex=new CheckBox(), ignoreCase=new CheckBox(), include=new CheckBox();
+    readonly CheckBox regex=new CheckBox(), ignoreCase=new CheckBox(), include=new CheckBox(), fastPages=new CheckBox();
     readonly Button language=new ContrastButton(), theme=new ContrastButton();bool zh,dark;
     readonly ProgressBar progress=new ProgressBar();
     readonly DataGridView grid=new DataGridView();
@@ -46,7 +46,11 @@ internal sealed class Desk : Form {
 
     readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=4194304,RecursionLimit=64};
     readonly string cli=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"logslice.exe");
-    Process active; bool busy,cancelled,publishing,hasMore,captureOnly; long skip,total; string sourceStamp,reviewToken;
+    Process active,scanSession; Task<string> sessionError;
+    bool busy,cancelled,publishing,hasMore,captureOnly,sessionCleanupBlocked;
+    long skip,total; string sourceStamp,reviewToken,sessionPath,sessionQuery;
+    bool sessionRegex,sessionIgnore;int sessionStarts,sessionClosed,sessionRequests;long sessionPeak;
+    const int SessionRequestLimit=32768;
     protected override bool ShowWithoutActivation {get{return captureOnly;}}
     protected override CreateParams CreateParams {get{var p=base.CreateParams;if(captureOnly)p.ExStyle|=0x08000000;return p;}}
     static string Quote(string value){
@@ -85,16 +89,18 @@ internal sealed class Desk : Form {
         for(int i=0;i<4;i++)grid.Columns[i].Width=i==0?80:105;grid.Columns[4].Width=48;grid.Columns[5].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
         split.Panel1.Controls.Add(grid);
         grid.CellValueNeeded+=(o,e)=>{if(e.RowIndex<rows.Count){var r=rows[e.RowIndex];switch(e.ColumnIndex){case 0:e.Value=r["line"];break;case 1:e.Value=r["byte_start"];break;case 2:e.Value=r["byte_end"];break;case 3:e.Value=r["match_byte_start"];break;case 4:e.Value=Convert.ToBoolean(r["page_hit"])?"●":Convert.ToBoolean(r["matched"])?"○":"";break;case 5:e.Value=(Convert.ToBoolean(r["clipped_left"])?"[…] ":"")+Safe((string)r["preview"],false)+(Convert.ToBoolean(r["clipped_right"])?" […]":"");break;}}};
-        hitFont=new Font(grid.Font,FontStyle.Bold);grid.FontChanged+=delegate{var old=hitFont;hitFont=new Font(grid.Font,FontStyle.Bold);if(old!=null)old.Dispose();};Disposed+=delegate{hitFont.Dispose();};
+        hitFont=new Font(grid.Font,FontStyle.Bold);grid.FontChanged+=delegate{var old=hitFont;hitFont=new Font(grid.Font,FontStyle.Bold);if(old!=null)old.Dispose();};Disposed+=delegate{CloseSession();hitFont.Dispose();};
         grid.CellFormatting+=(o,e)=>{if(e.RowIndex>=0&&e.RowIndex<rows.Count&&Convert.ToBoolean(rows[e.RowIndex]["page_hit"])) {e.CellStyle.Font=hitFont;e.CellStyle.BackColor=Night?Color.FromArgb(49,66,88):SystemInformation.HighContrast?SystemColors.Window:Color.FromArgb(227,240,252);}};
         reviewed.Dock=DockStyle.Fill;reviewed.ReadOnly=true;reviewed.Multiline=true;reviewed.ScrollBars=ScrollBars.Both;reviewed.WordWrap=false;reviewed.Font=new Font("Consolas",10);reviewed.AccessibleName="Exact reviewed range";reviewed.Text="Select line ranges and preview. Whole-file SHA-256 is checked before export.";
         split.Panel2.Controls.Add(reviewed);
         split.SizeChanged+=delegate{if(split.Height>160&&split.SplitterDistance<55)split.SplitterDistance=split.Height/2;};
-        var pages=Flow();pages.Controls.Add(Btn(previous,"Previous"));pages.Controls.Add(Btn(next,"Next page"));pageLabel.AutoSize=true;pageLabel.Margin=new Padding(8,7,3,3);pages.Controls.Add(pageLabel);layout.Controls.Add(pages,0,4);
+        var pages=Flow();pages.Controls.Add(Btn(previous,"Previous"));pages.Controls.Add(Btn(next,"Next page"));fastPages.AutoSize=true;fastPages.Margin=new Padding(12,7,4,3);fastPages.Checked=false;pages.Controls.Add(fastPages);pageLabel.AutoSize=true;pageLabel.Margin=new Padding(8,7,3,3);pages.Controls.Add(pageLabel);layout.Controls.Add(pages,0,4);
         var range=Flow();rangePrompt.AutoSize=true;rangePrompt.Margin=new Padding(4,7,3,3);range.Controls.Add(rangePrompt);selection.Width=200;selection.MaxLength=1024;selection.AccessibleName="Line ranges";range.Controls.Add(selection);range.Controls.Add(Btn(chooseRows,"Use selected rows"));range.Controls.Add(Btn(preview,"Preview & hash"));layout.Controls.Add(range,0,5);
         var actions=Flow();include.Text="Include exact bytes/text";include.AutoSize=true;actions.Controls.Add(include);actions.Controls.Add(Btn(save,"Save receipt…"));actions.Controls.Add(Btn(check,"Verify receipt…"));layout.Controls.Add(actions,0,6);
         var bottom=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2};bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,160));state.Dock=DockStyle.Fill;state.Text="Stable local UTF-8 or BOM UTF-16 source. No history or uploads.";bottom.Controls.Add(state,0,0);progress.Dock=DockStyle.Fill;progress.Maximum=1000;bottom.Controls.Add(progress,1,0);layout.Controls.Add(bottom,0,7);
         query.TextChanged+=delegate{ResetPage();};regex.CheckedChanged+=delegate{ResetPage();};ignoreCase.CheckedChanged+=delegate{ResetPage();};selection.TextChanged+=delegate{InvalidateReview();};
+        fastPages.CheckedChanged+=delegate{ResetPage();state.Text=fastPages.Checked?T("Experimental session enabled. Search to build a bounded in-memory index.","已啟用實驗快頁。搜尋以建立有限記憶體索引。"):T("Standard full scans enabled. Start a new search.","已啟用標準完整掃描。請重新搜尋。");};
+        path.TextChanged+=delegate{CloseSession();};
         browse.Click+=delegate{Browse();};
         language.Click+=delegate{zh=!zh;ApplyLanguage();ResetPage();state.Text=T("Language changed. Search or review again.","已切換語言，請重新搜尋或預覽。");};
         theme.Click+=delegate{dark=!dark;ApplyLanguage();ApplyTheme();};
@@ -114,7 +120,7 @@ internal sealed class Desk : Form {
         preview.Click+=async delegate{await Preview();};
         save.Click+=async delegate{await SaveDialog();};
         check.Click+=async delegate{await CheckDialog();};
-        cancel.Click+=delegate{Stop();};FormClosing+=(o,e)=>{if(busy){e.Cancel=true;if(!publishing)Stop();else state.Text=T("Finishing atomic publication; wait for the result.","正在安全發佈收據，請稍候。");}};ApplyLanguage();ApplyTheme();ResetPage();state.Text=T("Stable local UTF-8 or BOM UTF-16 source. No history or uploads.","使用穩定本機 UTF-8 或有 BOM 嘅 UTF-16 檔案。不儲存歷史或上載資料。");RefreshButtons();
+        cancel.Click+=delegate{Stop();};FormClosing+=(o,e)=>{if(busy){e.Cancel=true;if(!publishing)Stop();else state.Text=T("Finishing atomic publication; wait for the result.","正在安全發佈收據，請稍候。");}else if(!CloseSession()){e.Cancel=true;state.Text=T("Fast page worker did not stop; retry closing.","快頁程序未停止；請重試關閉。");}};ApplyLanguage();ApplyTheme();ResetPage();state.Text=T("Stable local UTF-8 or BOM UTF-16 source. No history or uploads.","使用穩定本機 UTF-8 或有 BOM 嘅 UTF-16 檔案。不儲存歷史或上載資料。");RefreshButtons();
     }
     string T(string en,string hk){return zh?hk:en;}
     bool Night {get{return dark&&!SystemInformation.HighContrast;}}
@@ -127,6 +133,8 @@ internal sealed class Desk : Form {
         LocalButton(previous,"Previous","上一頁");LocalButton(next,"Next page","下一頁");
         LocalButton(chooseRows,"Use selected rows","使用所選行");LocalButton(preview,"Preview & hash","預覽及計算雜湊");
         LocalButton(save,"Save receipt…","儲存收據…");LocalButton(check,"Verify receipt…","驗證收據…");
+        fastPages.Text=T("Fast pages (experimental)","快頁（實驗）");fastPages.AccessibleName=fastPages.Text;
+        fastPages.AccessibleDescription=T("Opt-in bounded in-memory session. Every page rechecks source identity. Disable to use standard scans.","可選的有限記憶體工作階段。每頁核對來源身份，關閉即可使用標準掃描。");
         regex.Text=T("Regex","Regex");ignoreCase.Text=T("Ignore case","忽略大小寫");include.Text=T("Include exact bytes/text","包含原始 bytes／文字");
         foreach(var b in new[]{regex,ignoreCase,include})b.AccessibleName=b.Text;
         rangePrompt.Text=T("Lines (e.g. 2-4,8):","行號（如 2-4,8）：");
@@ -193,12 +201,12 @@ internal sealed class Desk : Form {
         }return b.ToString();
     }
     void InvalidateReview(){reviewToken=null;include.Checked=false;reviewed.Text=T("Selection not yet reviewed. Use Preview & hash.","尚未預覽。請按預覽及計算雜湊。");RefreshButtons();}
-    void ResetPage(){pagesCache.Clear();cacheOrder.Clear();sourceStamp=null;skip=total=0;hasMore=false;rows.Clear();grid.RowCount=0;pageLabel.Text=T("New search","新搜尋");sourceLabel.Text=path.Text.Length==0?T("No source selected","未選擇來源"):T("Source selected","已選擇來源");InvalidateReview();RefreshButtons();}
+    void ResetPage(){CloseSession();pagesCache.Clear();cacheOrder.Clear();sourceStamp=null;skip=total=0;hasMore=false;rows.Clear();grid.RowCount=0;pageLabel.Text=T("New search","新搜尋");sourceLabel.Text=path.Text.Length==0?T("No source selected","未選擇來源"):T("Source selected","已選擇來源");InvalidateReview();RefreshButtons();}
     void RefreshButtons(){
-        bool selected=path.Text.Length>0;
-        browse.Enabled=!busy;find.Enabled=!busy&&selected&&query.Text.Length>0;previous.Enabled=!busy&&sourceStamp!=null&&skip>0;
-        next.Enabled=!busy&&sourceStamp!=null&&hasMore;preview.Enabled=!busy&&selected&&selection.Text.Trim().Length>0;
-        save.Enabled=!busy&&reviewToken!=null;include.Enabled=save.Enabled;check.Enabled=!busy&&selected;
+        bool selected=path.Text.Length>0,ready=!busy&&!sessionCleanupBlocked;
+        browse.Enabled=!busy;find.Enabled=ready&&selected&&query.Text.Length>0;previous.Enabled=ready&&sourceStamp!=null&&skip>0;
+        next.Enabled=ready&&sourceStamp!=null&&hasMore;preview.Enabled=ready&&selected&&selection.Text.Trim().Length>0;
+        save.Enabled=ready&&reviewToken!=null;include.Enabled=save.Enabled;check.Enabled=ready&&selected;fastPages.Enabled=!busy;
         chooseRows.Enabled=!busy&&rows.Count>0;grid.Enabled=!busy;query.Enabled=regex.Enabled=ignoreCase.Enabled=selection.Enabled=!busy;
         cancel.Enabled=busy&&!publishing;language.Enabled=!busy;theme.Enabled=!busy;
     }
@@ -247,12 +255,91 @@ internal sealed class Desk : Form {
             }
         }
     }
+
+    // The persistent worker is scoped to one exact source/query/options. Idle
+    // workers have no source handle open. Closing stdin requests graceful EOF;
+    // a bounded kill fallback never detaches an unaccounted live process.
+    bool CloseSession(){
+        var p=scanSession;if(p==null){sessionCleanupBlocked=false;return true;}
+        try{
+            if(!p.HasExited){
+                try{p.StandardInput.Close();}catch(InvalidOperationException){}catch(IOException){}
+                if(!p.WaitForExit(150)){p.Kill();p.WaitForExit(500);}
+            }
+            if(!p.HasExited){sessionCleanupBlocked=true;return false;}
+        }catch(Exception){try{if(!p.HasExited){sessionCleanupBlocked=true;return false;}}catch(Exception){sessionCleanupBlocked=true;return false;}}
+        scanSession=null;sessionError=null;sessionPath=null;sessionQuery=null;
+        sessionCleanupBlocked=false;sessionClosed++;p.Dispose();return true;
+    }
+    async Task<Dictionary<string,object>> SessionPage(long offset,Action<Dictionary<string,object>> onEvent,string[] args){
+        if(busy||sessionCleanupBlocked)throw new InvalidOperationException("Fast page worker unavailable; restart search or turn off Fast pages.");
+        busy=true;cancelled=false;publishing=false;progress.Value=0;
+        state.Text=T(offset==0&&scanSession==null?"Opening initial full scan…":"Reading indexed page; rechecking source identity…",offset==0&&scanSession==null?"正在開始完整掃描…":"讀取快頁並重新核對來源身份…");
+        RefreshButtons();
+        bool success=false;
+        try{
+            bool first=scanSession==null;
+            if(first){
+                if(offset!=0)throw new InvalidOperationException("Fast page session unavailable; start a new search.");
+                var argv=(string[])args.Clone();argv[0]="scan-session-stdin";
+                var info=new ProcessStartInfo{FileName=cli,Arguments=string.Join(" ",argv.Select(Quote)),UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
+                var p=new Process{StartInfo=info};
+                try{p.Start();}catch{p.Dispose();throw;}
+                scanSession=p;sessionStarts++;sessionError=p.StandardError.ReadToEndAsync();
+                sessionPath=path.Text;sessionQuery=query.Text;sessionRegex=regex.Checked;sessionIgnore=ignoreCase.Checked;
+            }
+            var worker=scanSession;
+            if(worker.HasExited||sessionPath!=path.Text||sessionQuery!=query.Text||sessionRegex!=regex.Checked||sessionIgnore!=ignoreCase.Checked)
+                throw new InvalidOperationException("Fast page source or query changed; start a new search.");
+            active=worker;IntPtr handle=worker.Handle;
+            string request=first?json.Serialize(new{query=query.Text}):json.Serialize(new{skip=offset});
+            byte[] data=new UTF8Encoding(false).GetBytes(request+"\n");
+            if(data.Length>SessionRequestLimit)throw new InvalidOperationException("Request exceeds the bounded session protocol.");
+            sessionRequests++;
+            await worker.StandardInput.BaseStream.WriteAsync(data,0,data.Length);
+            await worker.StandardInput.BaseStream.FlushAsync();
+            Dictionary<string,object> result=null;bool began=false;int events=0;string line;
+            while((line=await worker.StandardOutput.ReadLineAsync())!=null){
+                if(cancelled)throw new OperationCanceledException("Cancelled; no complete result.");
+                if(line.Length>4194304)throw new InvalidOperationException("Worker result exceeds limit");
+                var o=json.Deserialize<Dictionary<string,object>>(line);string kind=(string)o["event"];
+                if(kind=="begin"){
+                    if(began)throw new InvalidOperationException("Duplicate session begin event");began=true;onEvent(o);
+                }else if(kind=="row"){
+                    if(!began)throw new InvalidOperationException("Session row preceded begin");onEvent(o);
+                }else if(kind=="progress"){
+                    if(!began||!first)throw new InvalidOperationException("Unexpected session progress");SetProgress(o);
+                }else if(kind=="end"){
+                    if(!began||!Convert.ToBoolean(o["scan_complete"])||N(o,"skip")!=offset
+                        ||N(o,"bytes_scanned")!=N(o,"source_bytes"))
+                        throw new InvalidOperationException("Incomplete or inconsistent session page");
+                    result=o;break;
+                }else throw new InvalidOperationException("Unexpected session event");
+                if(++events%30==0)await Task.Yield();
+            }
+            if(cancelled)throw new OperationCanceledException("Cancelled; no complete result.");
+            if(result==null){
+                string error="";
+                if(!worker.HasExited)await Task.Run(()=>worker.WaitForExit(500));
+                if(worker.HasExited&&sessionError!=null)error=await sessionError;
+                throw new InvalidOperationException(error.Trim().Length>0?Safe(error.Trim(),false):"Fast page worker did not complete; start a new search.");
+            }
+            MeasureChild(handle);PMemory m;uint sz=(uint)Marshal.SizeOf(typeof(PMemory));
+            if(GetProcessMemoryInfo(handle,out m,sz))sessionPeak=Math.Max(sessionPeak,(long)m.PeakWorkingSet.ToUInt64());
+            progress.Value=1000;success=true;return result;
+        }finally{
+            active=null;busy=false;publishing=false;if(!success)CloseSession();
+            if(!IsDisposed)RefreshButtons();
+        }
+    }
+
     async Task Search(long offset,bool reset){
-        if(reset){pagesCache.Clear();cacheOrder.Clear();sourceStamp=null;skip=total=0;hasMore=false;}InvalidateReview();rows.Clear();grid.RowCount=0;pageLabel.Text=T("Scanning…","掃描中…");
+        if(reset){CloseSession();pagesCache.Clear();cacheOrder.Clear();sourceStamp=null;skip=total=0;hasMore=false;}InvalidateReview();rows.Clear();grid.RowCount=0;pageLabel.Text=T("Scanning…","掃描中…");
         try{
             string expected=sourceStamp,newStamp=null;long selected=0;
             Page cached;
-            if(!reset&&expected!=null&&pagesCache.TryGetValue(offset,out cached)){
+            if(sessionCleanupBlocked)throw new InvalidOperationException("Fast page worker did not stop; retry search or close.");
+            if(!fastPages.Checked&&!reset&&expected!=null&&pagesCache.TryGetValue(offset,out cached)){
                 var info=await Child(null,null,"source-info",path.Text,"--events");
                 if((string)info["source_stamp"]!=expected)throw new InvalidOperationException("Source changed; start a new search.");
                 rows.AddRange(cached.Rows);grid.RowCount=rows.Count;skip=offset;total=cached.Total;hasMore=cached.More;pageLabel.Text=cached.Label;sourceLabel.Text=cached.SourceLabel;
@@ -261,7 +348,7 @@ internal sealed class Desk : Form {
             }
             var argv=new List<string>{"scan-stdin",path.Text,"--skip",offset.ToString(CultureInfo.InvariantCulture),"--take",PageSize.ToString(CultureInfo.InvariantCulture),"--context","1"};
             if(regex.Checked)argv.Add("--regex");if(ignoreCase.Checked)argv.Add("--ignore-case");
-            var r=await Child(query.Text,e=>{
+            Action<Dictionary<string,object>> receive=e=>{
                 if((string)e["event"]=="begin"){
                     newStamp=(string)e["source_stamp"];if(expected!=null&&expected!=newStamp)throw new InvalidOperationException("Source changed; start a new search.");
                     sourceLabel.Text=String.Format("{0}  •  {1:N0} bytes",(string)e["encoding"],N(e,"source_bytes"));
@@ -270,17 +357,18 @@ internal sealed class Desk : Form {
                     var item=(Dictionary<string,object>)e["row"];rows.Add(item);if(Convert.ToBoolean(item["page_hit"]))selected++;
                     grid.RowCount=rows.Count;pageLabel.Text=T("Provisional • ","暫時結果：")+selected+T(" hits"," 命中");
                 }
-            },argv.ToArray());
-            if(!Convert.ToBoolean(r["scan_complete"])||newStamp==null||(string)r["source_stamp"]!=newStamp)throw new InvalidOperationException("Incomplete scan");
+            };
+            var r=fastPages.Checked?await SessionPage(offset,receive,argv.ToArray()):await Child(query.Text,receive,argv.ToArray());
+            if(!Convert.ToBoolean(r["scan_complete"])||newStamp==null||(string)r["source_stamp"]!=newStamp||N(r,"skip")!=offset||N(r,"page_hits")!=selected)throw new InvalidOperationException("Incomplete scan");
             sourceStamp=newStamp;skip=N(r,"skip");total=N(r,"total_hits");hasMore=Convert.ToBoolean(r["has_more"]);
             pageLabel.Text=selected==0?T("0 page hits / ","本頁無命中／總數 ")+total: String.Format(T("Hits {0:N0}–{1:N0} of {2:N0}","命中 {0:N0}–{1:N0}／共 {2:N0}"),skip+1,skip+selected,total);
-            state.Text=T("Complete scan. Double-click or select rows, then preview exact evidence.","掃描完成。雙擊或選擇行，再預覽精確證據。");
-            if(!pagesCache.ContainsKey(skip)){
+            state.Text=fastPages.Checked?T("Complete indexed session page. Preview exact evidence before export.","快頁完成。匯出前請預覽完整證據。"):T("Complete scan. Double-click or select rows, then preview exact evidence.","掃描完成。雙擊或選擇行，再預覽精確證據。");
+            if(!fastPages.Checked&&!pagesCache.ContainsKey(skip)){
                 if(pagesCache.Count>=6)pagesCache.Remove(cacheOrder.Dequeue());
                 cacheOrder.Enqueue(skip);
                 pagesCache.Add(skip,new Page{Rows=new List<Dictionary<string,object>>(rows),Total=total,More=hasMore,Label=pageLabel.Text,SourceLabel=sourceLabel.Text});
             }
-        }catch(Exception e){pagesCache.Clear();cacheOrder.Clear();sourceStamp=null;hasMore=false;rows.Clear();grid.RowCount=0;pageLabel.Text=T("Incomplete","未完成");state.Text=cancelled?T("Cancelled; no complete result.","已取消，並無完整結果。"):Safe(e.Message,false);}
+        }catch(Exception e){CloseSession();pagesCache.Clear();cacheOrder.Clear();sourceStamp=null;hasMore=false;rows.Clear();grid.RowCount=0;pageLabel.Text=T("Incomplete","未完成");state.Text=cancelled?T("Cancelled; no complete result.","已取消，並無完整結果。"):(fastPages.Checked?T("Fast page incomplete. Start a new search or turn off Fast pages. ","快頁未完成。請重新搜尋或關閉快頁。 ")+Safe(e.Message,false):Safe(e.Message,false));}
         finally{RefreshButtons();}
     }
     async Task Preview(){
@@ -297,19 +385,19 @@ internal sealed class Desk : Form {
                 sb.AppendLine(Safe((string)exact["decoded_text"],true));
             }
             reviewed.Text=sb.ToString();reviewToken=(string)r["preview_token"];state.Text=T("Whole source and exact selection reviewed. Receipt omits text by default.","已預覽精確範圍及整份來源。收據預設唔包含原文。");
-        }catch(Exception e){state.Text=Safe(e.Message,false);}
+        }catch(Exception e){if(fastPages.Checked)ResetPage();state.Text=Safe(e.Message,false);}
         finally{RefreshButtons();}
     }
     async Task Save(string file){
         try{
             var a=new List<string>{"seal",path.Text,selection.Text,reviewToken,file,"--events"};if(include.Checked)a.Add("--include-text");
             var r=await Child(null,null,a.ToArray());state.Text=Convert.ToBoolean(r["text_included"])?T("Receipt saved with exact bytes/text; review before sharing.","已儲存含原始 bytes／文字嘅收據，分享前請檢查。"):T("Receipt saved without path, query or text.","已儲存收據，無路徑、搜尋字眼或原文。");
-        }catch(Exception e){state.Text=Safe(e.Message,false);}
+        }catch(Exception e){if(fastPages.Checked)ResetPage();state.Text=Safe(e.Message,false);}
         finally{RefreshButtons();}
     }
     async Task Check(string file){
         try{var r=await Child(null,null,"check",path.Text,file,"--events");if(!(bool)r["verified"])throw new InvalidOperationException("Source not verified");state.Text=T("Verified: whole source, exact ranges and included bytes match. Not proof of origin.","已驗證：整份來源、精確範圍及包含嘅 bytes 相符。唔代表來源證明。");}
-        catch(Exception e){state.Text=Safe(e.Message,false);}
+        catch(Exception e){if(fastPages.Checked)ResetPage();state.Text=Safe(e.Message,false);}
         finally{RefreshButtons();}
     }
     async Task SmokeKey(Keys key){
@@ -395,9 +483,98 @@ internal sealed class Desk : Form {
         }finally{Hide();}
 
     }
+
+    public async Task SessionSmoke(string folder,string cancelSource){
+        var checks=new List<string>();
+        Action<bool,string> demand=(ok,label)=>{if(!ok)throw new Exception(label+": "+state.Text);checks.Add(label);};
+        string input=Path.Combine(folder,"owned-session.log"), other=Path.Combine(folder,"other-session.log");
+        string data=String.Join("\r\n",Enumerable.Range(1,180).Select(i=>i+" HIT synthetic").ToArray());
+        var enc=new UnicodeEncoding(false,true,true);
+        if(File.Exists(input)||File.Exists(other))throw new IOException("Use empty smoke folder.");
+        File.WriteAllText(input,data,enc);File.WriteAllText(other,data,enc);
+        demand(!fastPages.Checked,"Fast pages default unchecked");
+        demand(!String.IsNullOrWhiteSpace(fastPages.AccessibleName)&&fastPages.TabStop,"Fast pages accessible");
+        path.Text=input;query.Text="HIT";fastPages.Checked=true;
+        await Search(0,true);demand(sourceStamp!=null&&total==180&&rows.Count==51&&scanSession!=null,"first full page");
+        int pid=scanSession.Id;
+        await SmokeKey(Keys.F3);demand(skip==50&&total==180&&rows.Count==52&&scanSession!=null&&scanSession.Id==pid,"unseen next via same worker");
+        await SmokeKey(Keys.Shift|Keys.F3);demand(skip==0&&rows.Count==51&&scanSession!=null&&scanSession.Id==pid&&pagesCache.Count==0,"revisit via verified session, no cached rows");
+        DateTime mtime=File.GetLastWriteTimeUtc(input);long size=new FileInfo(input).Length;
+        File.WriteAllText(input,data.Replace("1 HIT","0 HIT"),enc);File.SetLastWriteTimeUtc(input,mtime);
+        demand(new FileInfo(input).Length==size&&File.GetLastWriteTimeUtc(input)==mtime,"same size restored mtime fixture");
+        await Search(100,false);demand(sourceStamp==null&&rows.Count==0&&scanSession==null&&state.Text.Contains("Fast page incomplete"),"mutation rejects unseen page and clears worker");
+        File.WriteAllText(input,data,enc);
+        await Search(0,true);demand(scanSession!=null,"restart after changed source");
+        query.Text="hit";demand(scanSession==null&&rows.Count==0&&sourceStamp==null,"refilter closes old worker");
+        ignoreCase.Checked=true;await Search(0,true);demand(scanSession!=null&&total==180,"case-insensitive fresh session");
+        regex.Checked=true;demand(scanSession==null&&rows.Count==0,"option change closes worker");
+        await Search(0,true);demand(scanSession!=null,"regex fresh session");
+        path.Text=other;demand(scanSession==null,"path change closes worker");
+        ResetPage();path.Text=input;query.Text="HIT";regex.Checked=false;ignoreCase.Checked=false;await Search(0,true);demand(scanSession!=null,"original source fresh session");
+        string backup=Path.Combine(folder,"previous-source.log");mtime=File.GetLastWriteTimeUtc(input);
+        File.Move(input,backup);File.Copy(backup,input);File.SetLastWriteTimeUtc(input,mtime);
+        await Search(50,false);demand(sourceStamp==null&&rows.Count==0&&scanSession==null,"identical replacement identity rejected");
+        await Search(0,true);demand(scanSession!=null,"start after replacement");
+        scanSession.Kill();scanSession.WaitForExit();
+        await Search(50,false);demand(sourceStamp==null&&rows.Count==0&&scanSession==null&&state.Text.Contains("turn off Fast pages"),"worker failure explicit fallback, no stale output");
+        fastPages.Checked=false;await Search(0,true);demand(sourceStamp!=null&&rows.Count==51&&scanSession==null,"explicit standard fallback works");
+        fastPages.Checked=true;await Search(0,true);demand(scanSession!=null,"new opt-in after fallback");
+        selection.Text="2-3,5";await Preview();demand(reviewToken!=null&&save.Enabled&&reviewed.Text.Contains("HIT"),"independent exact preview");
+        string receipt=Path.Combine(folder,"digest.json"),exact=Path.Combine(folder,"exact.json");
+        await Save(receipt);demand(File.Exists(receipt)&&!File.ReadAllText(receipt).Contains("HIT"),"default digest receipt omits text");
+        await Check(receipt);demand(state.Text.StartsWith("Verified:"),"independent receipt checks");
+        include.Checked=true;await Save(exact);demand(File.Exists(exact)&&File.ReadAllText(exact).Contains("HIT"),"explicit exact receipt includes text");
+        File.WriteAllText(input,data.Replace("1 HIT","0 HIT"),enc);
+        string stale=Path.Combine(folder,"stale.json");await Save(stale);
+        demand(!File.Exists(stale)&&reviewToken==null&&scanSession==null&&rows.Count==0,"stale receipt blocked and session cleared");
+        string malformed=Path.Combine(folder,"malformed.log");File.WriteAllBytes(malformed,new byte[]{72,73,84,10,255});
+        path.Text=malformed;query.Text="HIT";await Search(0,true);
+        demand(sourceStamp==null&&rows.Count==0&&scanSession==null,"late malformed bytes never complete");
+        path.Text=cancelSource;query.Text="SPARSE_HIT";var running=Search(0,true);
+        demand(busy,"initial cancellation worker active");Stop();await running;
+        demand(cancelled&&rows.Count==0&&sourceStamp==null&&scanSession==null,"initial cancellation clears worker");
+        await Search(0,true);demand(scanSession!=null&&total>100,"large source ready for page cancellation");
+        var page=Search(50,false);demand(busy,"unseen cancellation worker active");Stop();await page;
+        demand(cancelled&&rows.Count==0&&sourceStamp==null&&scanSession==null,"unseen cancellation clears worker");
+        path.Text=other;query.Text="HIT";await Search(0,true);demand(scanSession!=null,"idle worker for close event");
+        var closing=new FormClosingEventArgs(CloseReason.UserClosing,false);OnFormClosing(closing);
+        demand(!closing.Cancel&&scanSession==null&&!sessionCleanupBlocked,"actual idle FormClosing handler stops worker");
+        demand(sessionStarts==sessionClosed,"all session workers accounted/exited");
+        long parent=Process.GetCurrentProcess().PeakWorkingSet64;
+        File.WriteAllText(Path.Combine(folder,"session-smoke.json"),json.Serialize(new{passed=checks.Count,checks=checks,sessionStarts=sessionStarts,sessionClosed=sessionClosed,sessionRequests=sessionRequests,parentPeak=parent,childPeak=maxChildPeak,sessionPeak=sessionPeak,conservativeConcurrentUpperBound=parent+maxChildPeak+sessionPeak}),new UTF8Encoding(false));
+    }
+
+    // Hidden GUI/controller benchmark: no Show(), no desktop interaction.
+    public async Task PageBench(string mode,string specPath,string output){
+        if(mode!="normal"&&mode!="session")throw new InvalidOperationException("benchmark mode");fastPages.Checked=mode=="session";
+        var spec=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(specPath,Encoding.UTF8));
+        path.Text=(string)spec["path"];query.Text=(string)spec["query"];
+        regex.Checked=Convert.ToBoolean(spec["regex"]);ignoreCase.Checked=Convert.ToBoolean(spec["ignoreCase"]);
+        var values=((System.Collections.IEnumerable)spec["offsets"]).Cast<object>().Select(x=>Convert.ToInt64(x,CultureInfo.InvariantCulture)).ToArray();
+        var results=new List<object>();
+        for(int i=0;i<values.Length;i++){
+            var sw=Stopwatch.StartNew();await Search(values[i],i==0);sw.Stop();
+            if(sourceStamp==null||skip!=values[i])throw new InvalidOperationException("GUI page failed: "+state.Text);
+            results.Add(new{elapsedMs=sw.Elapsed.TotalMilliseconds,sourceStamp=sourceStamp,skip=skip,total=total,more=hasMore,
+                sourceLabel=sourceLabel.Text,rows=new List<Dictionary<string,object>>(rows),state=state.Text});
+        }
+        if(!CloseSession()||sessionStarts!=sessionClosed)throw new InvalidOperationException("GUI benchmark worker cleanup failed");
+        long parent=Process.GetCurrentProcess().PeakWorkingSet64;
+        File.WriteAllText(output,json.Serialize(new{mode=mode,pages=results,parentPeak=parent,childPeak=maxChildPeak,
+            combinedIndividualPeaks=parent+maxChildPeak,measuredChildren=measuredChildren,sessionPeak=sessionPeak,sessionStarts=sessionStarts,sessionClosed=sessionClosed,sessionRequests=sessionRequests}),new UTF8Encoding(false));
+    }
+
     [STAThread] public static int Main(string[] args){
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         using(var w=new Desk()){
+            if(args.Length==3&&args[0]=="--session-smoke"){
+                try{var t=w.SessionSmoke(args[1],args[2]);while(!t.IsCompleted){Application.DoEvents();System.Threading.Thread.Sleep(5);}t.GetAwaiter().GetResult();return 0;}
+                catch(Exception e){File.WriteAllText(Path.Combine(args[1],"session-smoke.error.txt"),e.ToString());return 2;}
+            }
+            if(args.Length==4&&args[0]=="--page-bench"){
+                try{var t=w.PageBench(args[1],args[2],args[3]);while(!t.IsCompleted){Application.DoEvents();System.Threading.Thread.Sleep(5);}t.GetAwaiter().GetResult();return 0;}
+                catch(Exception e){File.WriteAllText(args[3]+".error.txt",e.ToString());return 2;}
+            }
             if((args.Length==2&&args[0]=="--smoke")||(args.Length>=2&&args.Length<=4&&args[0]=="--capture-demo")){
                 try{w.captureOnly=args[0]=="--capture-demo";var t=args[0]=="--smoke"?w.Smoke(args[1]):w.CaptureDemo(args[1],args.Length>=3&&args[2]=="zh-dark",args.Length>=3&&args[2]=="zh-dark",args.Length>=4?Int32.Parse(args[3]):100);while(!t.IsCompleted){Application.DoEvents();System.Threading.Thread.Sleep(5);}t.GetAwaiter().GetResult();return 0;}
                 catch(Exception ex){Console.Error.WriteLine(ex);return 2;}
