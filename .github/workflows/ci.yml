@@ -28,6 +28,7 @@ jobs:
         run: |
           python3 scripts/check.py target/release/logslice
           python3 scripts/check_v2.py target/release/logslice
+          python3 scripts/check_session_verify.py target/release/logslice target
           python3 scripts/dependency_inventory.py --out target/dependency-sbom.cdx.json
           python3 -c 'import json; assert json.load(open("target/dependency-sbom.cdx.json")) == json.load(open("docs/dependency-sbom.cdx.json"))'
       - name: Independently check Windows portable package, including hidden actual GUI
@@ -39,7 +40,7 @@ jobs:
           $zip = (Get-ChildItem dist/*.zip).FullName
           ./scripts/test-package.ps1 -Archive $zip -ExtractDirectory (Join-Path (Get-Location) 'target/portable-test')
   candidate-package:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/logslice-v1-stable')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/logslice-v1-stable' || github.ref == 'refs/heads/candidate/yy-gui-session-20270102')
     needs: test
     runs-on: windows-latest
     timeout-minutes: 20

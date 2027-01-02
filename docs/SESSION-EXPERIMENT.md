@@ -1,4 +1,6 @@
-# Experimental local session checkpoints (not the stable/default interface)
+# Historical experimental local session checkpoints (not the stable/default interface)
+
+This records the initial CLI-only experiment. For the later opt-in GUI and source-only cache verification request, see [iteration 2](GUI-SESSION-ITERATION2.md).
 
 This independent candidate does not change the GUI or the normal `scan` / `scan-stdin` interface. The prototype is deliberately opt-in, local-only, read-only, and uses no on-disk index or history. It is not an approved release.
 

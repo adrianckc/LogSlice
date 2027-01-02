@@ -1,4 +1,6 @@
-# Experimental GUI session follow-up (local only)
+# Historical GUI session follow-up (iteration 1; failed gate)
+
+This is preserved historical evidence, not the current opt-in implementation. See [iteration 2](GUI-SESSION-ITERATION2.md).
 
 This separate candidate builds on the prior immutable session checkpoint CLI. In the WinForms page controls, Fast pages (experimental) is unchecked by default. With it checked, Search starts one local worker bound to the selected file, exact query and options; every page is independently source-identity checked by the existing backend protocol, rows are provisional until a complete end event, and every change, cancellation, error or close clears stale state and closes the worker using bounded EOF/kill cleanup. Disable the checkbox and Search to explicitly return to the normal path. No silent fallback on changed source.
 

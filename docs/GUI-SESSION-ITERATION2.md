@@ -1,3 +1,22 @@
-# Opt-in GUI iteration 2 (local experimental)
+# Opt-in GUI iteration 2 (independent candidate)
 
 The default full scan remains unchanged; Fast pages is unchecked at construction. Profiling with a native hidden WinForms message loop showed per-row DataGridView RowCount/layout dominated repeat page dispatch, not JSON parsing. Fast pages buffers at most 150 rows until the already required complete scan event; progress remains visible, no provisional evidence can be selected. The six-page in-memory FIFO cache holds no persistent file paths or content beyond the existing transient GUI session. A cache hit asks the same indexed worker for a bounded {"verify":true} request: it opens a checked local regular file, compares the exact file identity/change-time/size/encoding and rechecks source stability before returning the original stamp. No source handle remains open during idle. The whole-file SHA256 for preview/seal/check remains unchanged. Input/refilter generation prevents stale page publication; active cancellation and session cleanup retain the existing fail-closed behavior. This is metadata identity, not a cryptographic hash of the whole file during page navigation. Standard path remains the fallback; no default promotion while platform/performance gates unverified.
+
+## Candidate verification (2027-01-02)
+
+The independent Windows local experiment compared the exact stable full-scan GUI/CLI against this opt-in candidate using real hidden WinForms controls and a native message loop. It froze six new synthetic fixtures before implementation and ran 30 alternating measured pairs per workload (plus three warmups), verifying all 1,440 measured page responses exactly against the stable/original raw-byte oracle. Warm-style local file caching was not flushed. No visible screen paint, user workload, universal storage-throughput or Linux GUI claim is made.
+
+| Synthetic workload | First p95 stable → candidate (ms) | Second / third p95, stable → candidate (ms) | Verified revisit p95 (ms) | Peak memory delta |
+|---|---:|---:|---:|---:|
+| UTF-8 BOM small | 73.14 → 51.64 | 48.49 → 5.73 | 38.42 → 4.29; 36.26 → 4.63 | −0.49 MiB |
+| UTF-16BE mixed/long small | 67.11 → 49.71 | 55.37 → 6.91 | 40.69 → 4.52; 39.75 → 4.38 | −0.37 MiB |
+| UTF-8 dense 1 GiB | 330.19 → 270.22 | 274.16 → 8.08; 280.43 → 6.13 | 39.27 → 4.92 | −1.79 MiB |
+| UTF-8 sparse 1 GiB | 293.96 → 268.92 | 289.26 → 18.81; 281.15 → 17.44 | 43.40 → 4.83 | −1.41 MiB |
+| UTF-16LE 128 MiB | 216.92 → 201.65 | 207.08 → 13.70; 208.62 → 16.73 | 45.37 → 5.01 | −1.53 MiB |
+| UTF-16BE 128 MiB | 207.56 → 189.97 | 197.30 → 10.54; 198.49 → 12.21 | 36.96 → 4.57 | −1.59 MiB |
+
+All frozen gates passed: initial tail latency at most +5% (large)/+10% (small); unseen larger pages at least 2×; cached revisits at most max(110% of baseline, baseline +5 ms); conservative parent plus largest child individual peak memory delta at most +32 MiB (large)/+4 MiB (small). This is not a per-process simultaneous working-set estimate or performance promise. The earlier frozen GUI iteration did not meet the new-page performance or small memory gate. The original CLI's 1 GiB first-page p95 increased 9.97% in one measurement and decreased 5.11% in its focused independent retest; the iteration-2 development UTF-16LE small-sample first-page tail increased 11.47%. Those conflicting observations are retained and not treated as universal gains.
+
+Local Windows checks: 23 Rust +42 legacy CLI +89 v2 CLI +16 strict verification protocol +37 native session lifecycle +9 FIFO eviction equivalence checks and standard hidden smoke. All 15 session lifecycle workers exited. The new candidate CI verifies Windows and Linux CLI, strict verify-only protocol, and both default and opt-in actual hidden Windows portable GUI with the aligned extracted CLI. This independent candidate is not a release, and it does not change Stable v1.0.0 or the default. Visible interaction and human accessibility testing remain separate.
+
+To test the package, extract it to a new local directory with both EXEs. Verify the SHA-256 and CI artifact provenance, and use a synthetic authorized file. The candidate's Fast pages checkbox is off by default; enable it explicitly and choose Search, then Next / Previous. If a source changes, restart the search or turn off Fast pages. The exact evidence review remains independently hashed. Do not treat the historical stable download link as a candidate artifact; this branch's Windows package is only from its successful GitHub Actions candidate-package run, identified by commit.

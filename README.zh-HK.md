@@ -23,6 +23,8 @@ Windows 桌面程式及 Rust CLI。無需帳戶、背景服務或外部 API；EX
 
 [CLI 指令](README.md#cli) · [Stable 範圍、RC 實測及限制](docs/VALIDATION.md) · [研究及定位](docs/RESEARCH.md) · [後續計劃](docs/ROADMAP.md)
 
+**獨立實驗分支：** Fast pages (experimental) 預設不勾選；明確啟用才使用有界記憶體分頁索引及經來源識別核對的六頁快取。完整收據 SHA-256 驗證不變，無磁碟索引或上載。Stable v1.0.0 下載連結不變。請閱[候選驗收及配套包說明](docs/GUI-SESSION-ITERATION2.md)，並以該候選 commit 的 GitHub Actions artifact 為準，並非新正式版。
+
 MIT OR Apache-2.0。
 
 ![繁體中文深色介面，模擬 150% 佈局，實際測試環境 96 DPI](docs/demo-dark-zh-HK.png)

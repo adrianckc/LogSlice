@@ -40,6 +40,10 @@ Verification means byte equality to the supplied source, not its origin, trustwo
 
 The Windows UI displays 50 hits per page plus one surrounding line. Previously visited pages (up to six) are kept only in memory, and rechecked using file identity, size, modification and change timestamps before reuse (Windows also includes creation time and file attributes). Restoring the ordinary modification time after a same-size edit does not preserve the tested metadata stamp. This remains a fast metadata guard, **not** a cryptographic source check. New pages scan the source from the beginning; the complete pass counts all matching lines exactly. No stored checkpoint index or constant-time random line jump is claimed. Before exporting, the complete source bytes are independently hashed regardless of any cache.
 
+### Independent experimental branch
+
+This branch adds a local-only **Fast pages (experimental)** checkbox, off by default. Stable release links above are unchanged. When explicitly enabled, the first search fully validates the source, and later pages use bounded in-memory checkpoints and an identity-verified six-page FIFO. An indexed result is displayed only after validation; no on-disk index, added telemetry or change to whole-source receipt hashing. See [candidate validation and matching package instructions](docs/GUI-SESSION-ITERATION2.md); no new stable release is implied.
+
 ## CLI
 
 ~~~powershell
